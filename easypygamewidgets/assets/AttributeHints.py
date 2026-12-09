@@ -629,7 +629,10 @@ class ParticleSprayerConfig(TypedDict, total=False):
     particle_direction: Any | Iterable[Any | Iterable[Any]]
     particle_alpha_keyframes: Iterable[tuple]
     particle_avoid_mouse: bool
+    particle_mouse_radius: int
     particle_physics: bool
+    bounce_restitution: int | float
+    bounce_damping: int | float
     particle_split_effect: bool
     particle_split_color: Any | Iterable[Any | Iterable[Any]]
     particle_split_texture: Any | Iterable[Any | Iterable[Any]]

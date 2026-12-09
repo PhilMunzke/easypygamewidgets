@@ -92,7 +92,10 @@ _widget_style_dic: dict[str, dict] = {
         "particle_direction": 180,
         "particle_alpha_keyframes": [(1.0, 0, 10)],
         "particle_avoid_mouse": False,
+        "particle_mouse_radius": 80,
         "particle_physics": False,
+        "bounce_restitution": 2,
+        "bounce_damping": 4,
         "particle_blend_mode": 0,
         "particle_split_effect": False,
         "particle_split_effect_recursion_amount": 3,
@@ -218,7 +221,10 @@ _style_dic = {
     "particle_direction": 180,
     "particle_alpha_keyframes": [(1, 0, 10)],
     "particle_avoid_mouse": False,
+    "particle_mouse_radius": 80,
     "particle_physics": False,
+    "bounce_restitution": 2,
+    "bounce_damping": 4,
     "particle_blend_mode": 0,
     "particle_split_effect": False,
     "particle_split_effect_recursion_amount": 3,
@@ -395,7 +401,7 @@ def load_global_theme(path: str | os.PathLike) -> None:
     Raises:
         ValueError: If the specified path does not exist or is not a valid JSON file.
     """
-    path = os.fspath(path)
+    path = os.fspath(str(path))
     if not path.endswith(".json"): raise ValueError("The specified path is not a JSON file.")
     if not os.path.exists(path): raise ValueError("The specified path does not exist.")
     with open(path) as f:

@@ -48,9 +48,9 @@ class ParticleSprayer(Widget, Screenable, Deletable, Clonable, Animatable):
                  particle_gravity: Any | Sequence[Any | Sequence[Any]] = sd["particle_gravity"],
                  particle_direction: Any | Sequence[Any | Sequence[Any]] = sd["particle_direction"],
                  particle_alpha_keyframes: Sequence[tuple] = sd["particle_alpha_keyframes"],
-                 particle_avoid_mouse: bool = sd["particle_avoid_mouse"],
-                 particle_physics: bool = sd["particle_physics"],
-                 particle_blend_mode: int = sd["particle_blend_mode"],
+            particle_avoid_mouse: bool = sd["particle_avoid_mouse"], particle_mouse_radius: int = sd["particle_mouse_radius"],
+            particle_physics: bool = sd["particle_physics"], bounce_restitution: int | float = sd["bounce_restitution"],
+            bounce_damping: int | float = sd["bounce_damping"], particle_blend_mode: int = sd["particle_blend_mode"],
                  particle_split_effect: bool = sd["particle_split_effect"],
                  particle_split_effect_recursion_amount: int = sd["particle_split_effect_recursion_amount"],
                  particle_split_color: Any | Sequence[Any | Sequence[Any]] = sd["particle_split_effect_color"],
@@ -105,7 +105,10 @@ class ParticleSprayer(Widget, Screenable, Deletable, Clonable, Animatable):
                     - alpha: the opacity (0-255) the particle should have at the end which also accepts a range like life does
                     - fade duration: how many frames the fade should take and this also accepts a range like life does
             particle_avoid_mouse: If True, particles steer away from the mouse cursor.
-            particle_physics: If True, particles can split according to the 'particle_split_*' settings.
+            particle_mouse_radius: The size of the mouse that the particles will use to steer away from if 'particle_avoid_mouse' is True.
+            particle_physics: If True, particles can bounce of other widgets.
+            bounce_restitution (int | float): the amount of speed kept after a bounce
+            bounce_damping (int | float): how fast the velocity should go back to the schedule
             particle_blend_mode: The pygame special_flags value used to draw the particles (e.g. pygame.BLEND_RGB_ADD for a glowing look). Defaults to
                 0 which is normal blending.
             particle_split_effect: If True, particles split into new particles using the 'particle_split_*' settings instead of simply disappearing.
@@ -178,7 +181,10 @@ class ParticleSprayer(Widget, Screenable, Deletable, Clonable, Animatable):
         self._particle_direction = particle_direction
         self._particle_alpha_keyframes = particle_alpha_keyframes
         self._particle_avoid_mouse = particle_avoid_mouse
+        self._particle_mouse_radius = particle_mouse_radius
         self._particle_physics = particle_physics
+        self._bounce_restitution = bounce_restitution
+        self._bounce_damping = bounce_damping
         self._particle_interpolate = particle_interpolate
         self._particle_blend_mode = particle_blend_mode
         self._particle_split_effect = particle_split_effect
@@ -400,12 +406,36 @@ class ParticleSprayer(Widget, Screenable, Deletable, Clonable, Animatable):
         self._particle_avoid_mouse = value
 
     @property
+    def particle_mouse_radius(self):
+        return self._particle_mouse_radius
+
+    @particle_mouse_radius.setter
+    def particle_mouse_radius(self, value):
+        self._particle_mouse_radius = value
+
+    @property
     def particle_physics(self):
         return self._particle_physics
 
     @particle_physics.setter
     def particle_physics(self, value):
         self._particle_physics = value
+
+    @property
+    def bounce_restitution(self):
+        return self._bounce_restitution
+
+    @bounce_restitution.setter
+    def bounce_restitution(self, value):
+        self._bounce_restitution = value
+
+    @property
+    def bounce_damping(self):
+        return self._bounce_damping
+
+    @bounce_damping.setter
+    def bounce_damping(self, value):
+        self._bounce_damping = value
 
     @property
     def particle_interpolate(self):
@@ -593,7 +623,7 @@ class ParticleSprayer(Widget, Screenable, Deletable, Clonable, Animatable):
             if _is_numeric_range(duration): duration = random.uniform(duration[0], duration[1])
             frame_count = max(int(duration), 1)
         return {
-            "color": _resolve_value_schedule(getattr(self, f"{prefix}color"), frame_count, self._particle_interpolate),
+            "color": _resolve_value_schedule(_wrap_single_color(getattr(self, f"{prefix}color")), frame_count, self._particle_interpolate),
             "texture": _resolve_value_schedule(getattr(self, f"{prefix}texture"), frame_count),
             "speed": _resolve_value_schedule(getattr(self, f"{prefix}speed"), frame_count, self._particle_interpolate),
             "size": _resolve_value_schedule(getattr(self, f"{prefix}size"), frame_count, self._particle_interpolate),
@@ -621,6 +651,7 @@ class ParticleSprayer(Widget, Screenable, Deletable, Clonable, Animatable):
         duration_attr = "particle_split_duration" if split else "particle_duration"
         alpha_attr = "particle_split_alpha_keyframes" if split else "particle_alpha_keyframes"
         avoid_mouse = self._particle_avoid_mouse
+        mouse_radius = self._particle_mouse_radius
         physics = self._particle_physics
 
         new_particles = []
@@ -640,8 +671,9 @@ class ParticleSprayer(Widget, Screenable, Deletable, Clonable, Animatable):
                 speed_schedule=schedules["speed"], size_schedule=schedules["size"],
                 rotation_schedule=schedules["rotation"], gravity_schedule=schedules["gravity"],
                 direction_schedule=schedules["direction"], alpha_schedule=alpha_schedule,
-                avoid_mouse=avoid_mouse, physics=physics, generation=generation,
-                blend_mode=self._particle_blend_mode
+                avoid_mouse=avoid_mouse, mouse_radius=mouse_radius, physics=physics, generation=generation,
+                bounce_restitution=self._bounce_restitution, bounce_damping=self._bounce_damping,
+                blend_mode=self._particle_blend_mode, data=self._data
             )
             new_particles.append(particle)
         self._particles.extend(new_particles)
@@ -676,15 +708,17 @@ class ParticleSprayer(Widget, Screenable, Deletable, Clonable, Animatable):
             if not self._particles or can_spray_again: self.spray()
 
         still_alive = []
-        for particle in self._particles:
-            updated = particle._update(misc._dt)
-            if updated:
-                particle._draw(surface)
+        draw_list = []
+        for particle in self._particles[:]:
+            if particle._update(misc._dt):
+                item = particle._get_draw_item()
+                if item is not None: draw_list.append(item)
                 still_alive.append(particle)
             else:
                 self.trigger_event(PARTICLE_DIED)
-                if particle._physics and self._particle_split_effect: still_alive.extend(particle.split())
+                if self._particle_split_effect: still_alive.extend(particle.split())
         self._particles = still_alive
+        if draw_list: surface.blits(draw_list, doreturn=False)
 
     def _react(self, event: pygame.Event | None = None) -> None:
         """
@@ -696,6 +730,22 @@ class ParticleSprayer(Widget, Screenable, Deletable, Clonable, Animatable):
         if self._state!="enabled" or not self._visible:
             self._pressed = False
             return
+
+
+def _wrap_single_color(value: Any) -> Any:
+    """
+    Internally used to make sure that a color like (255, 0, 0) is read as one color and not as three separate steps.
+
+    Args:
+        value (Any): the particle color attribute
+
+    Returns:
+        Any: the value, put into a list if it was a single rgb(a) color
+    """
+    if isinstance(value, Sequence) and not isinstance(value, (str, bytes)) and len(value) in (3, 4) and all(
+            isinstance(v, (int, float)) and not isinstance(v, bool) for v in value
+    ): return [value]
+    return value
 
 
 def _is_numeric_range(item: Any) -> bool:

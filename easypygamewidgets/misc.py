@@ -6,6 +6,7 @@ update checks but also functions that the user can use."""  # TODO: put user fun
 
 from __future__ import annotations
 
+import math
 import os
 import queue
 import re
@@ -35,11 +36,13 @@ _dt: int | float = 0
 SYNC_FRAME_LOAD_LIMIT: int = 600
 _pending_frame_queues: list[tuple[queue.Queue, list[pygame.Surface]]] = []
 _animations: list[Animation] = []
+_frame_id: int = 0
 
 
 def _update_clock() -> None:
     """Internally used to calculate the delta time."""
-    global _last_tick, _dt
+    global _last_tick, _dt, _frame_id
+    _frame_id += 1
     now = time.time()
     if _last_tick is None: _dt = 0
     else: _dt = now-_last_tick
@@ -57,7 +60,7 @@ def _check_update() -> None:
         response.raise_for_status()
         data = response.json()
         latest_version = data["version"]
-        current_version = "26.52"
+        current_version = "26.53"
         if latest_version!=current_version:
             print(
                 f"\033[31mAn update is available. Download it now with 'pip install --upgrade easypygamewidgets'\n"
@@ -218,7 +221,10 @@ def _get_offset(widget: Widget) -> tuple[int, int]:
     return offset_x, offset_y
 
 
-def _is_point_over_widget(widget: Widget, point: tuple[int, int]) -> bool:
+def _is_point_over_widget(
+        widget: Widget, point: tuple[int | float, int | float],
+        rect: pygame.Rect | None = None, force_alpha: bool = False
+) -> bool:
     # TODO: fix collision check when scaled down
     # TODO: fix slider collisions
     """
@@ -226,7 +232,9 @@ def _is_point_over_widget(widget: Widget, point: tuple[int, int]) -> bool:
 
     Args:
         widget (Widget): the widget it should check
-        point (tuple[int, int]): the (mouse) position it should check for hovering
+        point (tuple[int | float, int | float]): the position it should check
+        rect (pygame.Rect, optional): the widget's rect including the offset
+        force_alpha (bool, optional): use the pixel alpha test even if the widget's 'alpha_based_collision_system' is off
 
     Returns:
         bool: True if the point is hovering else False
@@ -234,30 +242,30 @@ def _is_point_over_widget(widget: Widget, point: tuple[int, int]) -> bool:
     Raises:
         ValueError: if the widget type is not supported
     """
-    if widget.alpha_based_collision_system:
-        if not hasattr(widget, "cached_surface"):
-            if not hasattr(widget, "surface"):
-                class_name = widget.__class__.__name__
-                raise ValueError(f"Unsupported widget type: {class_name}")
-            surface = widget.surface
-        else: surface = widget.cached_surface
-        if surface.get_width()<=0 or surface.get_height()<=0: return False
+    if widget.alpha_based_collision_system or force_alpha:
+        surface = getattr(widget, "cached_surface", None)
+        if surface is None: surface = getattr(widget, "surface", None)
+        if not isinstance(surface, pygame.Surface):
+            if force_alpha:
+                try:
+                    return _is_point_over_widget(widget, (int(point[0]), int(point[1])))
+                except (ValueError, AttributeError):
+                    return False
+            class_name = widget.__class__.__name__
+            raise ValueError(f"Unsupported widget type: {class_name}")
+        surf_w, surf_h = surface.get_size()
+        if surf_w <= 0 or surf_h <= 0: return False
+        if rect is None: rect = widget.rect.move(_get_offset(widget))
         x, y = point
-        rect = widget.rect.move(_get_offset(widget))
-        cx, cy = rect.center
+        local_x, local_y = x - rect.centerx, y - rect.centery
         rotation = getattr(widget, "current_rotation", 0)
         if rotation!=0:
-            v = pygame.math.Vector2(x-cx, y-cy)
-            v = v.rotate(rotation)
+            v = pygame.math.Vector2(local_x, local_y).rotate(rotation)
             local_x, local_y = v.x, v.y
-        else: local_x, local_y = x-cx, y-cy
-        surf_w, surf_h = surface.get_size()
-        px = int(local_x+surf_w/2)
-        py = int(local_y+surf_h/2)
+        px = math.floor(local_x + surf_w / 2)
+        py = math.floor(local_y + surf_h / 2)
         if not (0<=px<surf_w and 0<=py<surf_h): return False
-        try: alpha = surface.get_at((px, py)).a
-        except IndexError: return False
-        return alpha>0
+        return surface.get_at((px, py)).a > 0
     else:
         class_name = widget.__class__.__name__
         x, y = point
