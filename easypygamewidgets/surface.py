@@ -517,9 +517,9 @@ class Surface(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable):
             frame_duration = 1/self._fps
             self._frame_time_accumulator += misc._dt
             previous_frame = self._current_frame
-            while self._frame_time_accumulator>=frame_duration:
+            while self._frame_time_accumulator >= frame_duration:
                 self._frame_time_accumulator -= frame_duration
-                if self._current_frame<len(self._frames)-1:
+                if self._current_frame < len(self._frames)-1:
                     self._current_frame += 1
                 elif self._looping:
                     self.trigger_event(FINISHED)
@@ -616,7 +616,7 @@ class Surface(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable):
                     self._pressed = False
                     self._is_dragging = False
         if self._last_checked_dragging:
-            if current_time-self._last_checked_dragging>0.2:
+            if current_time-self._last_checked_dragging > 0.2:
                 self._is_dragging = False
         if self._pressed and not self._is_dragging:
             self.trigger_event(HOLD)

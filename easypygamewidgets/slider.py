@@ -1256,9 +1256,9 @@ class Slider(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable):
             track_y = max(track_y, orig_rect.top+extra_dot)
             widest_magnitude = max(abs(self._start), abs(self._end))
             integer_digits = len(str(int(widest_magnitude)))
-            decimal_digits = self._round_display_value if self._round_display_value>0 else 0
+            decimal_digits = self._round_display_value if self._round_display_value > 0 else 0
             widest_value_str = "9"*integer_digits+("."+"9"*decimal_digits if decimal_digits else "")
-            if self._start<0 or self._end<0:
+            if self._start < 0 or self._end < 0:
                 widest_value_str = "-"+widest_value_str
             side_margin = self._max_extra_dot_radius+self._font.size(widest_value_str)[0]//2
             track_rect = pygame.Rect(
@@ -1280,7 +1280,7 @@ class Slider(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable):
                     self._last_value_update_time = current_time
                     self.trigger_event(DRAG)
                 else:
-                    if current_time-self._last_value_update_time>self._trigger_hold_delay:
+                    if current_time-self._last_value_update_time > self._trigger_hold_delay:
                         self.trigger_event(HOLD)
 
         if not event:
@@ -1383,7 +1383,7 @@ def _render_slider_surface(slider: Slider, is_hovering: bool) -> None:
         pct = 0
     pct = max(0, min(1, pct))
     used_width = int(track_rect.width*pct)
-    if used_width>0 and not slider.hide_used_background:
+    if used_width > 0 and not slider.hide_used_background:
         clip_surf = pygame.Surface(track_rect.size, pygame.SRCALPHA)
         mask_rect = pygame.Rect(0, 0, track_rect.width, track_rect.height)
         pygame.draw.rect(
@@ -1442,10 +1442,10 @@ def _render_slider_surface(slider: Slider, is_hovering: bool) -> None:
             text_y_center = track_rect.centery-25-slider.dot_radius-slider.extra_dot_radius
         else:
             text_y_center = track_rect.centery-25-slider.dot_radius
-        if slider.alignment=="stretched" and len(slider.text)>1 and not slider.auto_size:
+        if slider.alignment=="stretched" and len(slider.text) > 1 and not slider.auto_size:
             total_char_width = sum(slider.font.render(char, True, text_color).get_width() for char in slider.text)
             available_width = local_rect.width-(slider.alignment_spacing*2)
-            if available_width>total_char_width:
+            if available_width > total_char_width:
                 spacing = (available_width-total_char_width)/(len(slider.text)-1)
                 current_x = local_rect.left+slider.alignment_spacing
                 for char in slider.text:
@@ -1492,9 +1492,9 @@ def _get_slider_geometry(slider: Slider, text_height: int | None = None) -> tupl
     canvas_height = max(canvas_height, track_y+extra_dot+extra_bottom)
     widest_magnitude = max(abs(slider.start), abs(slider.end))
     integer_digits = len(str(int(widest_magnitude)))
-    decimal_digits = slider.round_display_value if slider.round_display_value>0 else 0
+    decimal_digits = slider.round_display_value if slider.round_display_value > 0 else 0
     widest_value_str = "9"*integer_digits+("."+"9"*decimal_digits if decimal_digits else "")
-    if slider.start<0 or slider.end<0: widest_value_str = "-"+widest_value_str
+    if slider.start < 0 or slider.end < 0: widest_value_str = "-"+widest_value_str
     widest_value_width = slider.font.size(widest_value_str)[0]
     side_margin = slider.max_extra_dot_radius+widest_value_width//2
     return track_y, side_margin, slider._width+side_margin*2, canvas_height

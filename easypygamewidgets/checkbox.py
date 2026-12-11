@@ -184,7 +184,7 @@ class Checkbox(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable)
             effective_line_h = max(text_h, line_spacing)
             for line in lines:
                 text_w = font.size(line)[0]
-                if text_w>total_w:
+                if text_w > total_w:
                     total_w = text_w
             total_h = (len(lines)-1)*effective_line_h+text_h
             vertical_padding = max(20, min(40, text_h//2))
@@ -892,7 +892,7 @@ class Checkbox(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable)
                 effective_line_h = max(text_h, self._line_spacing)
                 for line in lines:
                     text_w = self._font.size(line)[0]
-                    if text_w>total_w:
+                    if text_w > total_w:
                         total_w = text_w
                 total_h = (len(lines)-1)*effective_line_h+text_h
                 vertical_padding = max(20, min(40, text_h//2))
@@ -1098,10 +1098,10 @@ def _render_checkbox_surface(checkbox: Checkbox, is_hovering: bool) -> None:
         optical_centre_offset = ascent-(ascent-descent)//2
         font_line_h = checkbox.font.get_height()
         effective_line_h = max(font_line_h, checkbox.line_spacing)
-        if checkbox.alignment=="stretched" and len(checkbox.text)>1 and not checkbox.auto_size:
+        if checkbox.alignment=="stretched" and len(checkbox.text) > 1 and not checkbox.auto_size:
             total_char_width = sum(checkbox.font.render(char, True, text_color).get_width() for char in checkbox.text)
             available_width = local_rect.width-checkbox.alignment_spacing-icon_width-icon_gap
-            if available_width>total_char_width:
+            if available_width > total_char_width:
                 spacing = (available_width-total_char_width)/(len(checkbox.text)-1)
                 current_x = text_area_left
                 char_y = local_rect.centery-optical_centre_offset+ascent

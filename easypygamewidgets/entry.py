@@ -178,7 +178,7 @@ class Entry(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable):
             text_h = font.size(display_text)[1]
             for line in lines:
                 text_w, text_h = font.size(line)
-                if text_w>total_w:
+                if text_w > total_w:
                     total_w = text_w
             total_h = len(lines)*text_h
 
@@ -950,7 +950,7 @@ class Entry(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable):
                 text_h = self._font.size(display_text)[1]
                 for line in lines:
                     text_w, text_h = self._font.size(line)
-                    if text_w>total_w:
+                    if text_w > total_w:
                         total_w = text_w
                 total_h = len(lines)*text_h
                 self._width = total_w+self._alignment_spacing*2
@@ -1001,11 +1001,11 @@ class Entry(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable):
             position_end = len(self._text)
         position_start = max(0, min(position_start, len(self._text)))
         position_end = max(0, min(position_end, len(self._text)))
-        if position_start<position_end:
+        if position_start < position_end:
             self._text = self._text[:position_start]+self._text[position_end:]
-            if self._cursor_position>position_end:
+            if self._cursor_position > position_end:
                 self._cursor_position -= (position_end-position_start)
-            elif self._cursor_position>position_start:
+            elif self._cursor_position > position_start:
                 self._cursor_position = position_start
         self.reset_cursor_blink()
 
@@ -1022,7 +1022,7 @@ class Entry(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable):
         """
         if position is None:
             position = len(self._text)
-        if self._character_limit is not None and len(self._text)+len(text)>self._character_limit:
+        if self._character_limit is not None and len(self._text)+len(text) > self._character_limit:
             return
         self._text = self._text[:position]+text+self._text[position:]
         self._cursor_position += len(text)
@@ -1098,7 +1098,7 @@ class Entry(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable):
             return
         if self._focused and self._held_key_info:
             current_time = pygame.time.get_ticks()
-            if current_time>=self._next_repeat_time:
+            if current_time >= self._next_repeat_time:
                 key, unicode_char = self._held_key_info
                 _process_key_action(self, key, unicode_char)
                 self._next_repeat_time = current_time+self._repeat_interval
@@ -1110,7 +1110,7 @@ class Entry(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable):
 
         has_selection = self._selected_text and self._selected_text[0]!=self._selected_text[1]
         if self._focused and self._state=="enabled" and not has_selection:
-            if now-self._last_blink_time>self._blinking_speed:
+            if now-self._last_blink_time > self._blinking_speed:
                 self._cursor_visible = not self._cursor_visible
                 self._last_blink_time = now
 
@@ -1121,7 +1121,7 @@ class Entry(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable):
             text_h = self._font.size(display_text)[1]
             for line in lines:
                 text_w, text_h = self._font.size(line)
-                if text_w>total_w:
+                if text_w > total_w:
                     total_w = text_w
             total_h = len(lines)*text_h
 
@@ -1217,7 +1217,7 @@ class Entry(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable):
             curr_x = self._last_text_x
             for i, char in enumerate(display_text):
                 char_w = self._font.size(char)[0]
-                if mouse_x<curr_x+char_w/2: return i
+                if mouse_x < curr_x+char_w/2: return i
                 curr_x += char_w
             return min(len(display_text), len(self._text))
 
@@ -1315,7 +1315,7 @@ def _process_key_action(entry: Entry, key: int, unicode_char: str) -> None:
         if entry.selected_text:
             entry.text_delete(*entry.selected_text)
             entry.selected_text = None
-        elif entry.cursor_position>0:
+        elif entry.cursor_position > 0:
             entry.text_delete(entry.cursor_position-1, entry.cursor_position)
         entry.trigger_event(BACKSPACE)
         return
@@ -1323,7 +1323,7 @@ def _process_key_action(entry: Entry, key: int, unicode_char: str) -> None:
         if entry.selected_text:
             entry.text_delete(*entry.selected_text)
             entry.selected_text = None
-        elif entry.cursor_position<len(entry.text):
+        elif entry.cursor_position < len(entry.text):
             entry.text_delete(entry.cursor_position, entry.cursor_position+1)
         entry.trigger_event(DELETE)
         return
@@ -1395,10 +1395,10 @@ def _render_entry_surface(entry: Entry, is_hovering: bool) -> None:
     surf_top = max(local_rect.top, min(local_rect.bottom-entry.font.get_height(), surf_top))
     display_text = entry.get_display_text()
     drawn_stretched = False
-    if not entry.hide_text and entry.alignment=="stretched" and len(display_text)>1 and not entry.auto_size:
+    if not entry.hide_text and entry.alignment=="stretched" and len(display_text) > 1 and not entry.auto_size:
         total_char_width = sum(entry.font.render(char, True, text_color).get_width() for char in display_text)
         available_width = local_rect.width-(entry.alignment_spacing*2)
-        if available_width>total_char_width:
+        if available_width > total_char_width:
             drawn_stretched = True
             spacing = (available_width-total_char_width)/(len(display_text)-1)
             current_x = local_rect.left+entry.alignment_spacing
@@ -1417,12 +1417,12 @@ def _render_entry_surface(entry: Entry, is_hovering: bool) -> None:
         cursor_x_rel = entry.font.size(display_text[:entry.cursor_position])[0]
         if entry.auto_size:
             entry.scroll_offset = 0
-        if text_rect.width>visible_width and not entry.auto_size:
+        if text_rect.width > visible_width and not entry.auto_size:
             text_rect.topleft = (visible_left+entry.scroll_offset, surf_top)
             cursor_screen_x = text_rect.x+cursor_x_rel
-            if cursor_screen_x>visible_right:
+            if cursor_screen_x > visible_right:
                 entry.scroll_offset -= (cursor_screen_x-visible_right)
-            elif cursor_screen_x<visible_left:
+            elif cursor_screen_x < visible_left:
                 entry.scroll_offset += (visible_left-cursor_screen_x)
             min_scroll = visible_width-text_rect.width
             max_scroll = 0
@@ -1456,7 +1456,7 @@ def _render_entry_surface(entry: Entry, is_hovering: bool) -> None:
         if entry.focused and entry.state=="enabled" and not has_selection:
             if entry.cursor_visible:
                 line_x = text_rect.x+cursor_x_rel
-                if visible_left-2<=line_x<=visible_right+2:
+                if visible_left-2 <= line_x <= visible_right+2:
                     cursor_surf = entry.font.render(entry.blinking_cursor, True, text_color)
                     cursor_surf.set_alpha(text_color[3])
                     cursor_rect = cursor_surf.get_rect(center=(line_x, text_rect.centery))

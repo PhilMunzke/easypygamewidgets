@@ -48,9 +48,9 @@ class ParticleSprayer(Widget, Screenable, Deletable, Clonable, Animatable):
                  particle_gravity: Any | Sequence[Any | Sequence[Any]] = sd["particle_gravity"],
                  particle_direction: Any | Sequence[Any | Sequence[Any]] = sd["particle_direction"],
                  particle_alpha_keyframes: Sequence[tuple] = sd["particle_alpha_keyframes"],
-            particle_avoid_mouse: bool = sd["particle_avoid_mouse"], particle_mouse_radius: int = sd["particle_mouse_radius"],
-            particle_physics: bool = sd["particle_physics"], bounce_restitution: int | float = sd["bounce_restitution"],
-            bounce_damping: int | float = sd["bounce_damping"], particle_blend_mode: int = sd["particle_blend_mode"],
+                 particle_avoid_mouse: bool = sd["particle_avoid_mouse"], particle_mouse_radius: int = sd["particle_mouse_radius"],
+                 particle_physics: bool = sd["particle_physics"], bounce_restitution: int | float = sd["bounce_restitution"],
+                 bounce_damping: int | float = sd["bounce_damping"], particle_blend_mode: int = sd["particle_blend_mode"],
                  particle_split_effect: bool = sd["particle_split_effect"],
                  particle_split_effect_recursion_amount: int = sd["particle_split_effect_recursion_amount"],
                  particle_split_color: Any | Sequence[Any | Sequence[Any]] = sd["particle_split_effect_color"],
@@ -632,8 +632,7 @@ class ParticleSprayer(Widget, Screenable, Deletable, Clonable, Animatable):
             "direction": _resolve_value_schedule(getattr(self, f"{prefix}direction"), frame_count, self._particle_interpolate),
         }
 
-    def _spawn_particles(self, x: int | float, y: int | float, split: bool = False,
-                         generation: int = 1) -> list[Particle]:
+    def _spawn_particles(self, x: int | float, y: int | float, split: bool = False, generation: int = 1) -> list[Particle]:
         """
         Internally used to spawn particles from the sprayer.
 
@@ -704,7 +703,7 @@ class ParticleSprayer(Widget, Screenable, Deletable, Clonable, Animatable):
 
         if self._spraying:
             can_spray_again = self._repeated_spraying is True or (
-                    isinstance(self._repeated_spraying, int) and self._times_sprayed<self._repeated_spraying)
+                    isinstance(self._repeated_spraying, int) and self._times_sprayed < self._repeated_spraying)
             if not self._particles or can_spray_again: self.spray()
 
         still_alive = []
@@ -843,7 +842,7 @@ def _resolve_value_schedule(value: Any, duration: int | float, interpolate: bool
         Returns:
             bool: whether it can be used or not
         """
-        return len(item)>0 and all(_is_sequence(item) for item in item)
+        return len(item) > 0 and all(_is_sequence(item) for item in item)
 
     shared_roll = random.random()
     resolved_steps = []
@@ -855,7 +854,7 @@ def _resolve_value_schedule(value: Any, duration: int | float, interpolate: bool
     step_count = len(resolved_steps)
     schedule = []
     for frame in range(frame_count):
-        if interpolate and step_count>1:
+        if interpolate and step_count > 1:
             position = frame*(step_count-1)/max(frame_count-1, 1)
             index = min(int(position), step_count-2)
             blended = _lerp_value(resolved_steps[index], resolved_steps[index+1], position-index)
@@ -912,10 +911,10 @@ def _resolve_alpha_schedule(keyframes: Any, duration: int | float) -> list[int]:
         target_frame = min(int(point*frame_count), frame_count-1)
         fade_start_frame = max(int(target_frame-fade_duration), previous_frame)
         for frame in range(previous_frame, target_frame+1):
-            if frame<fade_start_frame: schedule[frame] = int(previous_alpha)
+            if frame < fade_start_frame: schedule[frame] = int(previous_alpha)
             else:
                 span = target_frame-fade_start_frame
-                progress = 1.0 if span<=0 else (frame-fade_start_frame)/span
+                progress = 1.0 if span <= 0 else (frame-fade_start_frame)/span
                 schedule[frame] = int(previous_alpha+(alpha-previous_alpha)*progress)
         for frame in range(target_frame+1, frame_count): schedule[frame] = int(alpha)
         previous_alpha = alpha

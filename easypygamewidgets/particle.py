@@ -34,9 +34,8 @@ class Particle:
                  speed_schedule: list[int | float], size_schedule: list[int | float],
                  rotation_schedule: list[int | float], gravity_schedule: list[int | float],
                  direction_schedule: list[int | float], alpha_schedule: list[int],
-            avoid_mouse: bool, mouse_radius: int, physics: bool, bounce_restitution: int | float, bounce_damping: int | float,
-            generation: int, blend_mode: int, data: Any
-    ) -> None:
+                 avoid_mouse: bool, mouse_radius: int, physics: bool, bounce_restitution: int | float, bounce_damping: int | float,
+                 generation: int, blend_mode: int, data: Any) -> None:
         """
         Initializes a Particle. Every *_schedule argument is a resolved per-frame list of values that was already chosen by the ParticleSprayer at
         spawn time so that a particle never changes during their life except for following its schedule.
@@ -214,16 +213,16 @@ class Particle:
             delta_x, delta_y = self._x-mouse_x, self._y-mouse_y
             distance = math.hypot(delta_x, delta_y)
             if 0 < distance < self._mouse_radius:
-                push_strength = self._speed * (1 - distance / self._mouse_radius)
+                push_strength = self._speed*(1-distance/self._mouse_radius)
                 self._velocity_x += (delta_x/distance)*push_strength
                 self._velocity_y += (delta_y/distance)*push_strength
 
         base_x, base_y = self._velocity_x, self._velocity_y
-        decay = max(0, 1 - self._bounce_damping * dt)
+        decay = max(0, 1-self._bounce_damping*dt)
         self._bounce_x *= decay
         self._bounce_y *= decay
-        move_x = (base_x + self._bounce_x) * dt
-        move_y = (base_y + self._bounce_y) * dt
+        move_x = (base_x+self._bounce_x)*dt
+        move_y = (base_y+self._bounce_y)*dt
         if self._physics:
             self._move_with_collision(move_x, move_y, base_x, base_y)
         else:
@@ -245,19 +244,19 @@ class Particle:
             base_y (float): the vertical velocity from the schedule
         """
         distance = math.hypot(move_x, move_y)
-        if distance == 0: return
+        if distance==0: return
         obstacles = _get_collidable_widgets()
-        end_x, end_y = self._x + move_x, self._y + move_y
+        end_x, end_y = self._x+move_x, self._y+move_y
         left, right, top, bottom = min(self._x, end_x), max(self._x, end_x), min(self._y, end_y), max(self._y, end_y)
-        if not any(left <= rect.right + 1 and right >= rect.left - 1 and top <= rect.bottom + 1 and bottom >= rect.top - 1 for _, rect in obstacles):
+        if not any(left <= rect.right+1 and right >= rect.left-1 and top <= rect.bottom+1 and bottom >= rect.top-1 for _, rect in obstacles):
             self._x, self._y = end_x, end_y
             return
         steps = max(1, math.ceil(distance))
-        step_x, step_y = move_x / steps, move_y / steps
+        step_x, step_y = move_x/steps, move_y/steps
         ignored = {id(self._sprayer)}
         in_wall = _find_solid_widget((self._x, self._y), obstacles, ignored) is not None
         for _ in range(steps):
-            next_x, next_y = self._x + step_x, self._y + step_y
+            next_x, next_y = self._x+step_x, self._y+step_y
             if in_wall:
                 self._x, self._y = next_x, next_y
                 continue
@@ -269,13 +268,13 @@ class Particle:
             normal = _get_surface_normal(widget, rect, (next_x, next_y))
             if normal is None:
                 incoming = pygame.math.Vector2(step_x, step_y)
-                if incoming.length_squared() == 0: return
+                if incoming.length_squared()==0: return
                 normal = -incoming.normalize()
-            total = pygame.math.Vector2(base_x + self._bounce_x, base_y + self._bounce_y)
+            total = pygame.math.Vector2(base_x+self._bounce_x, base_y+self._bounce_y)
             if total.dot(normal) < 0:
-                reflected = (total - 2 * total.dot(normal) * normal) * self._bounce_restitution
-                self._bounce_x = reflected.x - base_x
-                self._bounce_y = reflected.y - base_y
+                reflected = (total-2*total.dot(normal)*normal)*self._bounce_restitution
+                self._bounce_x = reflected.x-base_x
+                self._bounce_y = reflected.y-base_y
             self._x += normal.x
             self._y += normal.y
             return
@@ -302,7 +301,7 @@ class Particle:
             []: an empty list will be returned if splitting is disabled or the recursion limit that was set by the sprayer was reached
         """
         if not self._sprayer.particle_split_effect: return []
-        if self._generation>=self._sprayer.particle_split_effect_recursion_amount+1: return []
+        if self._generation >= self._sprayer.particle_split_effect_recursion_amount+1: return []
         return self._sprayer._spawn_particles(self._x, self._y, split=True, generation=self._generation+1)
 
 
@@ -327,9 +326,9 @@ def _get_surface_normal(
     normal = pygame.math.Vector2()
     for radius in radii:
         for i in range(samples):
-            offset = pygame.math.Vector2(radius, 0).rotate(360 * i / samples)
-            if not misc._is_point_over_widget(widget, (point[0] + offset.x, point[1] + offset.y), rect, force_alpha=True): normal += offset
-    if normal.length_squared() == 0: return None
+            offset = pygame.math.Vector2(radius, 0).rotate(360*i/samples)
+            if not misc._is_point_over_widget(widget, (point[0]+offset.x, point[1]+offset.y), rect, force_alpha=True): normal += offset
+    if normal.length_squared()==0: return None
     return normal.normalize()
 
 
@@ -341,7 +340,7 @@ def _get_collidable_widgets() -> list[tuple[easypygamewidgets.Widget, pygame.Rec
         list[tuple[Widget, pygame.Rect]]: all created widgets
     """
     global _obstacle_cache
-    if _obstacle_cache[0] == misc._frame_id: return _obstacle_cache[1]
+    if _obstacle_cache[0]==misc._frame_id: return _obstacle_cache[1]
     obstacles = []
     for widget in misc._all_widgets:
         if isinstance(widget, tuple) or widget.__class__.__name__ in _NON_COLLIDING_WIDGETS: continue
@@ -390,10 +389,10 @@ def _get_particle_surface(particle: Particle) -> pygame.Surface | None:
     """
     texture = particle._texture
     size = max(int(particle._size), 1)
-    opacity = particle._opacity if texture is not None else particle._opacity * particle._color[3] // 255
-    opacity = min(255, ((opacity + 4) >> 3) << 3)
+    opacity = particle._opacity if texture is not None else particle._opacity*particle._color[3]//255
+    opacity = min(255, ((opacity+4)>>3)<<3)
     if opacity <= 0: return None
-    rotation = round(particle._rotation / 2) * 2 % 360 if texture is not None else 0
+    rotation = round(particle._rotation/2)*2%360 if texture is not None else 0
     color = tuple(particle._color[:3]) if texture is None else None
     additive = particle._blend_mode in _ADDITIVE_BLEND_MODES
     key = (id(texture), size, rotation, opacity, color, additive)
@@ -403,10 +402,10 @@ def _get_particle_surface(particle: Particle) -> pygame.Surface | None:
     if texture is None:
         surface = pygame.Surface((size, size), pygame.SRCALPHA)
         if additive:
-            draw_color = (color[0] * opacity // 255, color[1] * opacity // 255, color[2] * opacity // 255, 255)
+            draw_color = (color[0]*opacity//255, color[1]*opacity//255, color[2]*opacity//255, 255)
         else:
             draw_color = (*color, opacity)
-        pygame.draw.circle(surface, draw_color, (size // 2, size // 2), size // 2)
+        pygame.draw.circle(surface, draw_color, (size//2, size//2), size//2)
     else:
         surface = pygame.transform.smoothscale(texture, (size, size))
         if rotation: surface = pygame.transform.rotate(surface, rotation)

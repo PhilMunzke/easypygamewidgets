@@ -260,9 +260,9 @@ class Widget:
         Returns:
             Self (Self): This widget instance to allow method chaining.
         """
-        if rowspan<1:
+        if rowspan < 1:
             rowspan = 1
-        if columnspan<1:
+        if columnspan < 1:
             columnspan = 1
         if hasattr(self, "set_screen"):
             self.set_screen(screen)
@@ -567,7 +567,7 @@ class Animatable(AnimatableCore):
         if self._scale!=1 or self._rotation!=0:
             new_width = int(self.original_surface.get_width()*self._scale)
             new_height = int(self.original_surface.get_height()*self._scale)
-            if new_width>0 and new_height>0:
+            if new_width > 0 and new_height > 0:
                 scaled_surface = pygame.transform.smoothscale(self.original_surface, (new_width, new_height))
                 self._cached_surface = pygame.transform.rotate(scaled_surface, self._rotation)
             else: self._cached_surface = pygame.Surface((0, 0), pygame.SRCALPHA)

@@ -153,7 +153,7 @@ class Button(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable):
             effective_line_h = max(text_h, line_spacing)
             for line in lines:
                 text_w = font.size(line)[0]
-                if text_w>total_w:
+                if text_w > total_w:
                     total_w = text_w
             total_h = (len(lines)-1)*effective_line_h+text_h
             vertical_padding = max(20, min(40, text_h//2))
@@ -708,7 +708,7 @@ class Button(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable):
                 effective_line_h = max(text_h, self._line_spacing)
                 for line in lines:
                     text_w = self._font.size(line)[0]
-                    if text_w>total_w:
+                    if text_w > total_w:
                         total_w = text_w
                 total_h = (len(lines)-1)*effective_line_h+text_h
                 vertical_padding = max(20, min(40, text_h//2))
@@ -883,10 +883,10 @@ def _render_button_surface(button: Button, is_hovering: bool) -> None:
         optical_centre_offset = ascent-(ascent-descent)//2
         font_line_h = button.font.get_height()
         effective_line_h = int(max(font_line_h, button.line_spacing))
-        if button.alignment=="stretched" and len(button.text)>1 and not button.auto_size:
+        if button.alignment=="stretched" and len(button.text) > 1 and not button.auto_size:
             total_char_width = sum(button.font.render(char, True, text_color).get_width() for char in button.text)
             available_width = local_rect.width-button.alignment_spacing
-            if available_width>total_char_width:
+            if available_width > total_char_width:
                 spacing = (available_width-total_char_width)/(len(button.text)-1)
                 current_x = local_rect.left+button.alignment_spacing//2
                 char_y = local_rect.centery-optical_centre_offset+ascent

@@ -309,7 +309,7 @@ class Dialog(Widget, Screenable, Deletable, Animatable):
         title_effective_line_h = max(title_text_h, self._title_line_spacing)
         for line in title_lines:
             lw = title_font.size(line)[0]
-            if lw>total_title_w:
+            if lw > total_title_w:
                 total_title_w = lw
         total_title_h = (len(title_lines)-1)*title_effective_line_h+title_text_h
         desc_lines = self._description.split("\n")
@@ -318,7 +318,7 @@ class Dialog(Widget, Screenable, Deletable, Animatable):
         desc_effective_line_h = max(desc_text_h, self._description_line_spacing)
         for line in desc_lines:
             lw = description_font.size(line)[0]
-            if lw>total_desc_w:
+            if lw > total_desc_w:
                 total_desc_w = lw
         total_desc_h = (len(desc_lines)-1)*desc_effective_line_h+desc_text_h
         if self._widgets:
@@ -1051,7 +1051,7 @@ class Dialog(Widget, Screenable, Deletable, Animatable):
             self._cached_darken_surface.fill((0, 0, 0))
             self._cached_darken_surface.set_alpha(self.darken_background_with_alpha)
 
-        if self._visible and self._darken_background_with_alpha>0:
+        if self._visible and self._darken_background_with_alpha > 0:
             surface.blit(self._cached_darken_surface, (0, 0))
 
         current_visual_state = misc._get_vars(self, TO_UPDATE)
@@ -1284,7 +1284,7 @@ def _render_dialog_surface(dialog: Dialog, is_hovering: bool) -> None:
         dialog_screen_offset_x += round(dialog.offset_x)
         dialog_screen_offset_y += round(dialog.offset_y)
         alignment = dialog.widget_alignment
-        if alignment=="stretched" and len(dialog.widgets)>1 and available_w>widgets_total_w:
+        if alignment=="stretched" and len(dialog.widgets) > 1 and available_w > widgets_total_w:
             spacing = (available_w-sum(w.width for w in dialog.widgets))/(len(dialog.widgets)-1)
             cursor_x = local_rect.left+pad
             for w in dialog.widgets:

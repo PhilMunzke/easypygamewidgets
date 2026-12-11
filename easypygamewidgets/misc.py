@@ -164,14 +164,12 @@ def _trigger_key_bindings(widget: Widget, event: pygame.Event) -> None:
                 physical_char = physical_char.upper() if shift_held!=caps_held else physical_char.lower()
             char_bindings = events._CHAR_TO_BINDINGS.get(physical_char)
     if char_bindings:
-        for char_binding in char_bindings:
-            widget.trigger_event(char_binding)
+        for char_binding in char_bindings: widget.trigger_event(char_binding)
         return
     keyname = pygame.key.name(event.key).upper().replace(" ", "_")
     widget.trigger_event(events._binding(f"<{keyname}>"))
     group_binding = events._SPECIAL_KEYNAME_TO_GROUP_BINDINGS.get(keyname)
-    if group_binding:
-        widget.trigger_event(group_binding)
+    if group_binding: widget.trigger_event(group_binding)
 
 
 def schedule(function: Callable, time_to_execute: int, unit: str = "seconds", fps: int = 60) -> None:
@@ -185,18 +183,12 @@ def schedule(function: Callable, time_to_execute: int, unit: str = "seconds", fp
                      (frames: "f", "frames"; seconds: "s", "sec", "seconds"; minutes: "m", "min", "minutes")
          fps (float): the frames per second. (Only useful if you use frames as a unit)
     """
-    if time_to_execute<1:
-        time_to_execute = 1
-    if fps<=0:
-        fps = 60
-    if unit in ("f", "frames"):
-        time_to_execute //= fps
-    elif unit in ("m", "min", "minutes"):
-        time_to_execute *= 60
-    elif unit in ("s", "sec", "seconds"):
-        ...
-    else:
-        print(f"Invalid time unit: {unit}\nFallback: seconds")
+    if time_to_execute < 1: time_to_execute = 1
+    if fps <= 0: fps = 60
+    if unit in ("f", "frames"): time_to_execute //= fps
+    elif unit in ("m", "min", "minutes"): time_to_execute *= 60
+    elif unit in ("s", "sec", "seconds"): ...
+    else: print(f"Invalid time unit: {unit}\nFallback: seconds")
     _scheduled_functions.append(epw_types.ScheduledTask(function, time_to_execute))
 
 
@@ -247,24 +239,22 @@ def _is_point_over_widget(
         if surface is None: surface = getattr(widget, "surface", None)
         if not isinstance(surface, pygame.Surface):
             if force_alpha:
-                try:
-                    return _is_point_over_widget(widget, (int(point[0]), int(point[1])))
-                except (ValueError, AttributeError):
-                    return False
+                try: return _is_point_over_widget(widget, (int(point[0]), int(point[1])))
+                except (ValueError, AttributeError): return False
             class_name = widget.__class__.__name__
             raise ValueError(f"Unsupported widget type: {class_name}")
         surf_w, surf_h = surface.get_size()
         if surf_w <= 0 or surf_h <= 0: return False
         if rect is None: rect = widget.rect.move(_get_offset(widget))
         x, y = point
-        local_x, local_y = x - rect.centerx, y - rect.centery
+        local_x, local_y = x-rect.centerx, y-rect.centery
         rotation = getattr(widget, "current_rotation", 0)
         if rotation!=0:
             v = pygame.math.Vector2(local_x, local_y).rotate(rotation)
             local_x, local_y = v.x, v.y
-        px = math.floor(local_x + surf_w / 2)
-        py = math.floor(local_y + surf_h / 2)
-        if not (0<=px<surf_w and 0<=py<surf_h): return False
+        px = math.floor(local_x+surf_w/2)
+        py = math.floor(local_y+surf_h/2)
+        if not (0 <= px < surf_w and 0 <= py < surf_h): return False
         return surface.get_at((px, py)).a > 0
     else:
         class_name = widget.__class__.__name__
@@ -301,20 +291,20 @@ def _is_point_over_widget(
             right_r = max(tr_r, br_r)
             top_r = max(tl_r, tr_r)
             bottom_r = max(bl_r, br_r)
-            if geom_rect.left+left_r<=x<=geom_rect.right-right_r: return True
-            if geom_rect.top+top_r<=y<=geom_rect.bottom-bottom_r: return True
-            if x<geom_rect.left+tl_r and y<geom_rect.top+tl_r:
+            if geom_rect.left+left_r <= x <= geom_rect.right-right_r: return True
+            if geom_rect.top+top_r <= y <= geom_rect.bottom-bottom_r: return True
+            if x < geom_rect.left+tl_r and y < geom_rect.top+tl_r:
                 cx, cy = geom_rect.left+tl_r, geom_rect.top+tl_r
-                return (x-cx)**2+(y-cy)**2<=tl_r**2
-            if x>geom_rect.right-tr_r and y<geom_rect.top+tr_r:
+                return (x-cx)**2+(y-cy)**2 <= tl_r**2
+            if x > geom_rect.right-tr_r and y < geom_rect.top+tr_r:
                 cx, cy = geom_rect.right-tr_r, geom_rect.top+tr_r
-                return (x-cx)**2+(y-cy)**2<=tr_r**2
-            if x<geom_rect.left+bl_r and y>geom_rect.bottom-bl_r:
+                return (x-cx)**2+(y-cy)**2 <= tr_r**2
+            if x < geom_rect.left+bl_r and y > geom_rect.bottom-bl_r:
                 cx, cy = geom_rect.left+bl_r, geom_rect.bottom-bl_r
-                return (x-cx)**2+(y-cy)**2<=bl_r**2
-            if x>geom_rect.right-br_r and y>geom_rect.bottom-br_r:
+                return (x-cx)**2+(y-cy)**2 <= bl_r**2
+            if x > geom_rect.right-br_r and y > geom_rect.bottom-br_r:
                 cx, cy = geom_rect.right-br_r, geom_rect.bottom-br_r
-                return (x-cx)**2+(y-cy)**2<=br_r**2
+                return (x-cx)**2+(y-cy)**2 <= br_r**2
             return True
         elif class_name=="Screen":
             rect = widget.rect.move(_get_offset(widget))
@@ -341,9 +331,9 @@ def _is_point_over_widget(
             track_y = max(track_y, orig_rect.top+extra_dot)
             widest_magnitude = max(abs(cast(int, widget.start)), abs(widget.end))
             integer_digits = len(str(int(widest_magnitude)))
-            decimal_digits = widget.round_display_value if widget.round_display_value>0 else 0
+            decimal_digits = widget.round_display_value if widget.round_display_value > 0 else 0
             widest_value_str = "9"*integer_digits+("."+"9"*decimal_digits if decimal_digits else "")
-            if widget.start<0 or widget.end<0:
+            if widget.start < 0 or widget.end < 0:
                 widest_value_str = "-"+widest_value_str
             side_margin = widget.max_extra_dot_radius+widget.font.size(widest_value_str)[0]//2
             track_rect = pygame.Rect(
@@ -356,18 +346,18 @@ def _is_point_over_widget(
             tr = min(widget.top_right_corner_radius, max_radius)
             bl = min(widget.bottom_left_corner_radius, max_radius)
             br = min(widget.bottom_right_corner_radius, max_radius)
-            if x<track_rect.left+tl and y<track_rect.top+tl:
+            if x < track_rect.left+tl and y < track_rect.top+tl:
                 cxc, cyc = track_rect.left+tl, track_rect.top+tl
-                if (x-cxc)**2+(y-cyc)**2>tl**2: return False
-            elif x>track_rect.right-tr and y<track_rect.top+tr:
+                if (x-cxc)**2+(y-cyc)**2 > tl**2: return False
+            elif x > track_rect.right-tr and y < track_rect.top+tr:
                 cxc, cyc = track_rect.right-tr, track_rect.top+tr
-                if (x-cxc)**2+(y-cyc)**2>tr**2: return False
-            elif x<track_rect.left+bl and y>track_rect.bottom-bl:
+                if (x-cxc)**2+(y-cyc)**2 > tr**2: return False
+            elif x < track_rect.left+bl and y > track_rect.bottom-bl:
                 cxc, cyc = track_rect.left+bl, track_rect.bottom-bl
-                if (x-cxc)**2+(y-cyc)**2>bl**2: return False
-            elif x>track_rect.right-br and y>track_rect.bottom-br:
+                if (x-cxc)**2+(y-cyc)**2 > bl**2: return False
+            elif x > track_rect.right-br and y > track_rect.bottom-br:
                 cxc, cyc = track_rect.right-br, track_rect.bottom-br
-                if (x-cxc)**2+(y-cyc)**2>br**2: return False
+                if (x-cxc)**2+(y-cyc)**2 > br**2: return False
             return True
         else:
             raise ValueError(f"Unsupported widget type: {class_name}")
@@ -389,8 +379,8 @@ def _normalize_color(color: epw_types.color) -> tuple[int, int, int, int]:
     """
     if color is None: return 0, 0, 0, 0
     if isinstance(color, (tuple, list)):
-        if len(color)==3 and all(isinstance(c, int) and 0<=c<=255 for c in color): return *color, 255
-        if len(color)==4 and all(isinstance(c, int) and 0<=c<=255 for c in color): return color  # type: ignore
+        if len(color)==3 and all(isinstance(c, int) and 0 <= c <= 255 for c in color): return *color, 255
+        if len(color)==4 and all(isinstance(c, int) and 0 <= c <= 255 for c in color): return color  # type: ignore
     elif isinstance(color, str):
         color = color.removeprefix("#")
         if len(color)==6 and all(c.lower() in "0123456789abcdef" for c in color):
@@ -539,7 +529,7 @@ def create_frames(path: str | os.PathLike | pygame.Surface) -> Sequence[pygame.S
             frames_list = []
             vidcap = cv2.VideoCapture(path)
             continue_grabbing, frame = vidcap.read()
-            while continue_grabbing and len(frames_list)<SYNC_FRAME_LOAD_LIMIT:
+            while continue_grabbing and len(frames_list) < SYNC_FRAME_LOAD_LIMIT:
                 frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
                 width = frame.shape[1]
                 height = frame.shape[0]

@@ -248,7 +248,7 @@ class Combobox(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable)
             text_h = font.size(display_text)[1]
             for line in lines:
                 text_w, text_h = font.size(line)
-                if text_w>total_w:
+                if text_w > total_w:
                     total_w = text_w
             total_h = len(lines)*text_h
 
@@ -1338,7 +1338,7 @@ class Combobox(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable)
                 text_h = self._font.size(display_text)[1]
                 for line in lines:
                     text_w, text_h = self._font.size(line)
-                    if text_w>total_w:
+                    if text_w > total_w:
                         total_w = text_w
                 total_h = len(lines)*text_h
                 self._width = total_w+self._alignment_spacing*2
@@ -1389,11 +1389,11 @@ class Combobox(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable)
             position_end = len(self._text)
         position_start = max(0, min(position_start, len(self._text)))
         position_end = max(0, min(position_end, len(self._text)))
-        if position_start<position_end:
+        if position_start < position_end:
             self._text = self._text[:position_start]+self._text[position_end:]
-            if self._cursor_position>position_end:
+            if self._cursor_position > position_end:
                 self._cursor_position -= (position_end-position_start)
-            elif self._cursor_position>position_start:
+            elif self._cursor_position > position_start:
                 self._cursor_position = position_start
         self.reset_cursor_blink()
 
@@ -1410,7 +1410,7 @@ class Combobox(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable)
         """
         if position is None:
             position = len(self._text)
-        if self._character_limit is not None and len(self._text)+len(text)>self._character_limit:
+        if self._character_limit is not None and len(self._text)+len(text) > self._character_limit:
             return
         self._text = self._text[:position]+text+self._text[position:]
         self._cursor_position += len(text)
@@ -1569,7 +1569,7 @@ class Combobox(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable)
         needed = (y_offset+visible*self._item_height())*self._scale
         box = self._draw_rect
         height = cast(pygame.Surface, misc._pg).get_height()
-        return box.bottom+needed>height and box.top>=needed
+        return box.bottom+needed > height and box.top >= needed
 
     def _dropdown_layout(self) -> tuple[pygame.Rect, pygame.Rect, list[str]]:
         """
@@ -1622,15 +1622,15 @@ class Combobox(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable)
         if key==pygame.K_ESCAPE: self.close_dropdown()
         elif key in (pygame.K_RETURN, pygame.K_KP_ENTER):
             options = self._get_options()
-            if self._dropdown_open and 0<=self._highlight<len(options): self._select_option(options[self._highlight])
+            if self._dropdown_open and 0 <= self._highlight < len(options): self._select_option(options[self._highlight])
         else:
             if not self._dropdown_open: self.open_dropdown(False)
             options = self._get_options()
             if not options: return
             step = 1 if key==pygame.K_DOWN else -1
             self._highlight = max(0, min(len(options)-1, self._highlight+step))
-            if self._highlight<self._dropdown_scroll: self._dropdown_scroll = self._highlight
-            elif self._highlight>=self._dropdown_scroll+self._max_dropdown_items:
+            if self._highlight < self._dropdown_scroll: self._dropdown_scroll = self._highlight
+            elif self._highlight >= self._dropdown_scroll+self._max_dropdown_items:
                 self._dropdown_scroll = self._highlight-self._max_dropdown_items+1
 
     def _draw(self, surface: pygame.Surface) -> None:
@@ -1644,7 +1644,7 @@ class Combobox(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable)
             return
         if self._focused and self._held_key_info:
             current_time = pygame.time.get_ticks()
-            if current_time>=self._next_repeat_time:
+            if current_time >= self._next_repeat_time:
                 key, unicode_char = self._held_key_info
                 _process_key_action(self, key, unicode_char)
                 self._next_repeat_time = current_time+self._repeat_interval
@@ -1660,7 +1660,7 @@ class Combobox(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable)
 
         has_selection = self._selected_text and self._selected_text[0]!=self._selected_text[1]
         if self._focused and self._state=="enabled" and not has_selection:
-            if now-self._last_blink_time>self._blinking_speed:
+            if now-self._last_blink_time > self._blinking_speed:
                 self._cursor_visible = not self._cursor_visible
                 self._last_blink_time = now
 
@@ -1671,7 +1671,7 @@ class Combobox(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable)
             text_h = self._font.size(display_text)[1]
             for line in lines:
                 text_w, text_h = self._font.size(line)
-                if text_w>total_w:
+                if text_w > total_w:
                     total_w = text_w
             total_h = len(lines)*text_h
 
@@ -1712,7 +1712,7 @@ class Combobox(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable)
                 if self._scale==1 and self._rotation==0: return surf.copy()
                 new_width = int(surf.get_width()*self._scale)
                 new_height = int(surf.get_height()*self._scale)
-                if new_width<=0 or new_height<=0: return pygame.Surface((0, 0), pygame.SRCALPHA)
+                if new_width <= 0 or new_height <= 0: return pygame.Surface((0, 0), pygame.SRCALPHA)
                 scaled_surface = pygame.transform.smoothscale(surf, (new_width, new_height))
                 rotated_surface = pygame.transform.rotate(scaled_surface, self._rotation)
                 rotated_surface.set_alpha(int(self._opacity))
@@ -1792,7 +1792,7 @@ class Combobox(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable)
             curr_x = self._last_text_x
             for i, char in enumerate(display_text):
                 char_w = self._font.size(char)[0]
-                if mouse_x<curr_x+char_w/2: return i
+                if mouse_x < curr_x+char_w/2: return i
                 curr_x += char_w
             return min(len(display_text), len(self._text))
 
@@ -1907,7 +1907,7 @@ def _process_key_action(combobox: Combobox, key: int, unicode_char: str) -> None
         if combobox.selected_text:
             combobox.text_delete(*combobox.selected_text)
             combobox.selected_text = None
-        elif combobox.cursor_position>0:
+        elif combobox.cursor_position > 0:
             combobox.text_delete(combobox.cursor_position-1, combobox.cursor_position)
         combobox.trigger_event(BACKSPACE)
         return
@@ -1915,7 +1915,7 @@ def _process_key_action(combobox: Combobox, key: int, unicode_char: str) -> None
         if combobox.selected_text:
             combobox.text_delete(*combobox.selected_text)
             combobox.selected_text = None
-        elif combobox.cursor_position<len(combobox.text):
+        elif combobox.cursor_position < len(combobox.text):
             combobox.text_delete(combobox.cursor_position, combobox.cursor_position+1)
         combobox.trigger_event(DELETE)
         return
@@ -1987,10 +1987,10 @@ def _render_combobox_surface(combobox: Combobox, is_hovering: bool) -> None:
     surf_top = max(local_rect.top, min(local_rect.bottom-combobox.font.get_height(), surf_top))
     display_text = combobox.get_display_text()
     drawn_stretched = False
-    if not combobox.hide_text and combobox.alignment=="stretched" and len(display_text)>1 and not combobox.auto_size:
+    if not combobox.hide_text and combobox.alignment=="stretched" and len(display_text) > 1 and not combobox.auto_size:
         total_char_width = sum(combobox.font.render(char, True, text_color).get_width() for char in display_text)
         available_width = local_rect.width-(combobox.alignment_spacing*2)
-        if available_width>total_char_width:
+        if available_width > total_char_width:
             drawn_stretched = True
             spacing = (available_width-total_char_width)/(len(display_text)-1)
             current_x = local_rect.left+combobox.alignment_spacing
@@ -2008,11 +2008,11 @@ def _render_combobox_surface(combobox: Combobox, is_hovering: bool) -> None:
         visible_width = visible_right-visible_left
         cursor_x_rel = combobox.font.size(display_text[:combobox.cursor_position])[0]
         if combobox.auto_size: combobox.scroll_offset = 0
-        if text_rect.width>visible_width and not combobox.auto_size:
+        if text_rect.width > visible_width and not combobox.auto_size:
             text_rect.topleft = (visible_left+combobox.scroll_offset, surf_top)
             cursor_screen_x = text_rect.x+cursor_x_rel
-            if cursor_screen_x>visible_right: combobox.scroll_offset -= (cursor_screen_x-visible_right)
-            elif cursor_screen_x<visible_left: combobox.scroll_offset += (visible_left-cursor_screen_x)
+            if cursor_screen_x > visible_right: combobox.scroll_offset -= (cursor_screen_x-visible_right)
+            elif cursor_screen_x < visible_left: combobox.scroll_offset += (visible_left-cursor_screen_x)
             min_scroll = visible_width-text_rect.width
             max_scroll = 0
             combobox.scroll_offset = max(min_scroll, min(max_scroll, combobox.scroll_offset))
@@ -2045,7 +2045,7 @@ def _render_combobox_surface(combobox: Combobox, is_hovering: bool) -> None:
         if combobox.focused and combobox.state=="enabled" and not has_selection:
             if combobox.cursor_visible:
                 line_x = text_rect.x+cursor_x_rel
-                if visible_left-2<=line_x<=visible_right+2:
+                if visible_left-2 <= line_x <= visible_right+2:
                     cursor_surf = combobox.font.render(combobox.blinking_cursor, True, text_color)
                     cursor_surf.set_alpha(text_color[3])
                     cursor_rect = cursor_surf.get_rect(center=(line_x, text_rect.centery))
@@ -2094,10 +2094,10 @@ def _render_combobox_surface(combobox: Combobox, is_hovering: bool) -> None:
                 if combobox.hide_dropdown_text: continue
                 item_text = options[idx]
                 item_drawn_stretched = False
-                if combobox.dropdown_alignment=="stretched" and len(item_text)>1:
+                if combobox.dropdown_alignment=="stretched" and len(item_text) > 1:
                     total_char_width = sum(combobox.font.size(char)[0] for char in item_text)
                     available_width = item.width-(combobox.dropdown_alignment_spacing*2)
-                    if available_width>total_char_width:
+                    if available_width > total_char_width:
                         item_drawn_stretched = True
                         char_spacing = (available_width-total_char_width)/(len(item_text)-1)
                         current_x = item.left+combobox.dropdown_alignment_spacing

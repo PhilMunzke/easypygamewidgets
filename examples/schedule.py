@@ -19,7 +19,7 @@ def task():
     time_left -= 1
     label.configure(text=f"Quitting in {time_left} seconds.")
     epw.schedule(function=task, time_to_execute=1, unit="seconds")
-    if time_left<=0: exit(0)
+    if time_left <= 0: exit(0)
 
 
 label = epw.Label(text=f"Quitting in {time_left} seconds.", anchor_x="center", anchor_y="center").place(x=50, y=50, mode="%")

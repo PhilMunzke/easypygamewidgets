@@ -580,20 +580,20 @@ class Screen(Widget, Deletable, AnimatableCore):
                     if r is not None:
                         row_heights[r] = max(row_heights[r], w.height)
             for w in grid_widgets:
-                if w._grid_columnspan>1:
+                if w._grid_columnspan > 1:
                     cols = [col_map[c] for c in range(w._grid_column, w._grid_column+w._grid_columnspan) if
                             c in col_map]
                     if cols:
                         current = sum(col_widths[c] for c in cols)+self._column_spacing*(len(cols)-1)
-                        if w.width>current:
+                        if w.width > current:
                             share = (w.width-current)/len(cols)
                             for c in cols:
                                 col_widths[c] += share
-                if w._grid_rowspan>1:
+                if w._grid_rowspan > 1:
                     rows = [row_map[r] for r in range(w._grid_row, w._grid_row+w._grid_rowspan) if r in row_map]
                     if rows:
                         current = sum(row_heights[r] for r in rows)+self._row_spacing*(len(rows)-1)
-                        if w.height>current:
+                        if w.height > current:
                             share = (w.height-current)/len(rows)
                             for r in rows:
                                 row_heights[r] += share

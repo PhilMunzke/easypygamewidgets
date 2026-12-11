@@ -1230,7 +1230,7 @@ class Label(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable):
                     self._is_dragging = False
                     self.trigger_event(RELEASE)
         if self._last_checked_dragging:
-            if current_time-self._last_checked_dragging>0.2:
+            if current_time-self._last_checked_dragging > 0.2:
                 self._is_dragging = False
         if self._pressed and not self._is_dragging:
             self.trigger_event(HOLD)
@@ -1355,10 +1355,10 @@ def _render_label_surface(label: Label, is_hovering: bool) -> None:
             line_surf = label.font.render(line, True, color)
             line_h = line_surf.get_height()
             cx, cy = rect_ref.centerx+offset[0], current_y+line_h//2
-            if label.alignment=="stretched" and len(line)>1:
+            if label.alignment=="stretched" and len(line) > 1:
                 total_char_width = sum(label.font.render(char, True, color).get_width() for char in line)
                 available_width = rect_ref.width-(label.alignment_spacing*2)
-                if available_width>total_char_width:
+                if available_width > total_char_width:
                     spacing = (available_width-total_char_width)/(len(line)-1)
                     curr_x = rect_ref.left+label.alignment_spacing+offset[0]
                     line_rect = pygame.Rect(rect_ref.left+label.alignment_spacing+offset[0], cy, 0, 0)

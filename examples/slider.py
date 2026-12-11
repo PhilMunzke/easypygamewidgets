@@ -31,11 +31,11 @@ def draw():
     global x_pos, speed
     change_speed()
     window.fill((30, 30, 30))
-    if x_pos>380:
+    if x_pos > 380:
         pygame.draw.aacircle(window, (255, 255, 255), (x_pos-400, 250), 20)
     pygame.draw.aacircle(window, (255, 255, 255), (x_pos, 250), 20)
     x_pos += speed
-    if x_pos>420:
+    if x_pos > 420:
         x_pos = 20
 
 

@@ -1102,9 +1102,9 @@ class Timekeeper(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatabl
                 next_value = curr+change
                 if self._end_at is not None:
                     reached_limit = False
-                    if not self._reversed_ticking and next_value>=self._end_at:
+                    if not self._reversed_ticking and next_value >= self._end_at:
                         reached_limit = True
-                    elif self._reversed_ticking and next_value<=self._end_at:
+                    elif self._reversed_ticking and next_value <= self._end_at:
                         reached_limit = True
                     if reached_limit:
                         _split_to_values(self, self._end_at)
@@ -1173,12 +1173,12 @@ def _render_timekeeper_surface(timekeeper: Timekeeper, is_hovering: bool) -> Non
         ascent = timekeeper.font.get_ascent()
         descent = abs(timekeeper.font.get_descent())
         optical_centre_offset = ascent-(ascent-descent)//2
-        if timekeeper.alignment=="stretched" and len(display_text)>1 and not timekeeper.auto_size:
+        if timekeeper.alignment=="stretched" and len(display_text) > 1 and not timekeeper.auto_size:
             total_char_width = sum(
                 timekeeper.font.render(char, True, text_color).get_width() for char in display_text
             )
             available_width = draw_rect.width-(timekeeper.alignment_spacing*2)
-            if available_width>total_char_width:
+            if available_width > total_char_width:
                 drawn_stretched = True
                 spacing = (available_width-total_char_width)/(len(display_text)-1)
                 current_x = draw_rect.left+timekeeper.alignment_spacing
@@ -1238,7 +1238,7 @@ def _split_to_values(timekeeper: Timekeeper, total_seconds: float) -> None:
     """
     old_display_text = timekeeper.get_display_text()
     base_seconds = math.floor(total_seconds)
-    timekeeper.is_negative = base_seconds<0
+    timekeeper.is_negative = base_seconds < 0
     abs_secs = abs(base_seconds)
     timekeeper.hours = int(abs_secs//3600)
     timekeeper.minutes = int((abs_secs%3600)//60)

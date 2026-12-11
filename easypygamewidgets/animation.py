@@ -66,7 +66,7 @@ class _Tween:
         self._t = min(self._t+dt/max(self._duration, 0.001), 1)
         value = self._from+(self._resolved_to-self._from)*self._easing(self._t)
         setattr(self._target, self._attr, value)
-        return self._t>=1
+        return self._t >= 1
 
     def _start(self) -> None:
         """Internally used to get the current value of the attribute."""
@@ -183,9 +183,9 @@ class Animation:
         Returns:
             bool: True if the animation is finished otherwise False
         """
-        if self._wait>0:
+        if self._wait > 0:
             self._wait -= dt
-            if self._wait>0: return False
+            if self._wait > 0: return False
             dt, self._wait = -self._wait, 0
         if self._needs_resolve:
             duration = _resolve_value(self._duration)
@@ -196,7 +196,7 @@ class Animation:
             self._started = True
         finished = all([tween._update(dt) for tween in self._tweens])
         if not finished: return False
-        if self._loop or self._repeats_left>0:
+        if self._loop or self._repeats_left > 0:
             if not self._loop: self._repeats_left -= 1
             self._wait = _resolve_value(self._repeat_delay)
             self._needs_resolve = True

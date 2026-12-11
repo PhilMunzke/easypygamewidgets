@@ -75,7 +75,7 @@ def handle_special_events() -> None:
     """
     for func in misc._scheduled_functions[:]:
         func.time_to_execute -= misc._dt
-        if func.time_to_execute<=0:
+        if func.time_to_execute <= 0:
             func.function()
             misc._scheduled_functions.remove(func)
     for widget in misc._all_widgets:

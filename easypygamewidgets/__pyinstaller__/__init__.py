@@ -7,5 +7,5 @@ import os
 
 
 def get_hook_dirs() -> list[str | bytes]:
-	"""Tell PyInstaller where to find hook-easypygamewidgets.py."""
-	return [os.path.dirname(__file__)]
+    """Tell PyInstaller where to find hook-easypygamewidgets.py."""
+    return [os.path.dirname(__file__)]

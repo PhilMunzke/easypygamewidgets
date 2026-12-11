@@ -96,7 +96,7 @@ def ease_in_out_quad(t: float | int) -> float | int:
     Returns:
         float | int: the eased value (0 <= t <= 1)
     """
-    return 2*t*t if t<0.5 else 1-math.pow(-2*t+2, 2)/2
+    return 2*t*t if t < 0.5 else 1-math.pow(-2*t+2, 2)/2
 
 
 def ease_in_cubic(t: float | int) -> float | int:
@@ -132,7 +132,7 @@ def ease_in_out_cubic(t: float | int) -> float | int:
     Returns:
         float | int: the eased value (0 <= t <= 1)
     """
-    return 4*t*t*t if t<0.5 else 1-math.pow(-2*t+2, 3)/2
+    return 4*t*t*t if t < 0.5 else 1-math.pow(-2*t+2, 3)/2
 
 
 def ease_in_quart(t: float | int) -> float | int:
@@ -168,7 +168,7 @@ def ease_in_out_quart(t: float | int) -> float | int:
     Returns:
         float | int: the eased value (0 <= t <= 1)
     """
-    return 8*t*t*t*t if t<0.5 else 1-math.pow(-2*t+2, 4)/2
+    return 8*t*t*t*t if t < 0.5 else 1-math.pow(-2*t+2, 4)/2
 
 
 def ease_in_quint(t: float | int) -> float | int:
@@ -204,7 +204,7 @@ def ease_in_out_quint(t: float | int) -> float | int:
     Returns:
         float | int: the eased value (0 <= t <= 1)
     """
-    return 16*t*t*t*t*t if t<0.5 else 1-math.pow(-2*t+2, 5)/2
+    return 16*t*t*t*t*t if t < 0.5 else 1-math.pow(-2*t+2, 5)/2
 
 
 def ease_in_expo(t: float | int) -> float | int:
@@ -240,7 +240,7 @@ def ease_in_out_expo(t: float | int) -> float | int:
     Returns:
         float | int: the eased value (0 <= t <= 1)
     """
-    return 0 if t==0 else 1 if t==1 else math.pow(2, 20*t-10)/2 if t<0.5 else (2-math.pow(2, -20*t+10))/2
+    return 0 if t==0 else 1 if t==1 else math.pow(2, 20*t-10)/2 if t < 0.5 else (2-math.pow(2, -20*t+10))/2
 
 
 def ease_in_circ(t: float | int) -> float | int:
@@ -276,7 +276,7 @@ def ease_in_out_circ(t: float | int) -> float | int:
     Returns:
         float | int: the eased value (0 <= t <= 1)
     """
-    return (1-math.sqrt(1-math.pow(2*t, 2)))/2 if t<0.5 else (math.sqrt(1-math.pow(-2*t+2, 2))+1)/2
+    return (1-math.sqrt(1-math.pow(2*t, 2)))/2 if t < 0.5 else (math.sqrt(1-math.pow(-2*t+2, 2))+1)/2
 
 
 def ease_in_back(t: float | int) -> float | int:
@@ -312,7 +312,7 @@ def ease_in_out_back(t: float | int) -> float | int:
     Returns:
         float | int: the eased value (0 <= t <= 1)
     """
-    return (math.pow(2*t, 2)*((_C2+1)*2*t-_C2))/2 if t<0.5 else (math.pow(2*t-2, 2)*((_C2+1)*(t*2-2)+_C2)+2)/2
+    return (math.pow(2*t, 2)*((_C2+1)*2*t-_C2))/2 if t < 0.5 else (math.pow(2*t-2, 2)*((_C2+1)*(t*2-2)+_C2)+2)/2
 
 
 def ease_in_elastic(t: float | int) -> float | int:
@@ -349,7 +349,7 @@ def ease_in_out_elastic(t: float | int) -> float | int:
         float | int: the eased value (0 <= t <= 1)
     """
     if t in (0, 1): return 0 if t==0 else 1
-    return -(math.pow(2, 20*t-10)*math.sin((20*t-11.125)*_C5))/2 if t<0.5 else (math.pow(2, -20*t+10)*math.sin((20*t-11.125)*_C5))/2+1
+    return -(math.pow(2, 20*t-10)*math.sin((20*t-11.125)*_C5))/2 if t < 0.5 else (math.pow(2, -20*t+10)*math.sin((20*t-11.125)*_C5))/2+1
 
 
 def ease_in_bounce(t: float | int) -> float | int:
@@ -373,9 +373,9 @@ def ease_out_bounce(t: float | int) -> float | int:
     Returns:
         float | int: the eased value (0 <= t <= 1)
     """
-    if t<1/_D1: return _N1*t*t
-    elif t<2/_D1: return _N1*(t-1.5/_D1)**2+0.75
-    elif t<2.5/_D1: return _N1*(t-2.25/_D1)**2+0.9375
+    if t < 1/_D1: return _N1*t*t
+    elif t < 2/_D1: return _N1*(t-1.5/_D1)**2+0.75
+    elif t < 2.5/_D1: return _N1*(t-2.25/_D1)**2+0.9375
     else: return _N1*(t-2.625/_D1)**2+0.984375
 
 
@@ -388,7 +388,7 @@ def ease_in_out_bounce(t: float | int) -> float | int:
     Returns:
         float | int: the eased value (0 <= t <= 1)
     """
-    return (1-ease_out_bounce(1-2*t))/2 if t<0.5 else (1+ease_out_bounce(2*t-1))/2
+    return (1-ease_out_bounce(1-2*t))/2 if t < 0.5 else (1+ease_out_bounce(2*t-1))/2
 
 
 def _get_easing_call(easing):

@@ -1051,10 +1051,10 @@ def _render_tooltip_surface(tooltip: Tooltip, is_hovering: bool) -> None:
         optical_centre_offset = ascent-(ascent-descent)//2
         font_line_h = tooltip.font.get_height()
         effective_line_h = int(max(font_line_h, tooltip.line_spacing))
-        if tooltip.alignment=="stretched" and len(tooltip.text)>1 and not tooltip.auto_size:
+        if tooltip.alignment=="stretched" and len(tooltip.text) > 1 and not tooltip.auto_size:
             total_char_width = sum(tooltip.font.render(char, True, text_color).get_width() for char in tooltip.text)
             available_width = text_area_width-(tooltip.alignment_spacing*2)
-            if available_width>total_char_width:
+            if available_width > total_char_width:
                 spacing = (available_width-total_char_width)/(len(tooltip.text)-1)
                 current_x = text_area_left+tooltip.alignment_spacing
                 char_y = local_rect.centery-optical_centre_offset+ascent
