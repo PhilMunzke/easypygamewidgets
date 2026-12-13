@@ -528,7 +528,7 @@ def _update_accent_color() -> None:
     Internally used to set the accent color that is selected on the OS. This functionality can be disabled with 'easypygamewidgets.disable_custom_accent_color()'.
     NOTE: This only works on Windows for now.
     """
-    if sys.platform=="win32": return None
+    if sys.platform!="win32": return None
 
     global _accent
     if misc._disable_custom_accent_color: new_color = None
