@@ -544,7 +544,7 @@ def _update_accent_color() -> None:
         default = _ACCENT_DEFAULTS[key]
         if new_color is None: value = nc(default)
         else:
-            base = _ACCENT_DEFAULTS[_ACCENT_BASE.get(key)]
+            base = _ACCENT_DEFAULTS[_ACCENT_BASE.get(key, key)]
             hue, light, saturation = colorsys.rgb_to_hls(*(c/255 for c in new_color[:3]))
             base_light, base_saturation = colorsys.rgb_to_hls(*(c/255 for c in base[:3]))[1:]
             key_light, key_saturation = colorsys.rgb_to_hls(*(c/255 for c in default[:3]))[1:]
