@@ -6,7 +6,7 @@ from setuptools import find_namespace_packages, setup
 
 setup(
     name="easypygamewidgets",
-    version="26.54.2",
+    version="26.54.3",
     author="Phil Munzke",
     author_email="phil.munzke@icloud.com",
     description="Create GUIs for pygame.",
@@ -47,7 +47,8 @@ setup(
         "requests",
         "opencv-python",
         "pillow",
-        "winrt-Windows.UI.ViewManagement; sys_platform == 'win32'"
+        "winrt-Windows.UI.ViewManagement; sys_platform == 'win32'",
+        "winrt-Windows.UI; sys_platform == 'win32'"
     ],
     packages=find_namespace_packages(
         include=["easypygamewidgets", "easypygamewidgets.*"],
