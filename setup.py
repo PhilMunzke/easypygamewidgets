@@ -46,7 +46,8 @@ setup(
         "pygame-ce",
         "requests",
         "opencv-python",
-        "pillow"
+        "pillow",
+        "winrt-Windows.UI.ViewManagement; sys_platform == 'win32'"
     ],
     packages=find_namespace_packages(
         include=["easypygamewidgets", "easypygamewidgets.*"],

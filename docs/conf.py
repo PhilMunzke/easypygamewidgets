@@ -21,3 +21,4 @@ autodoc_preserver_defaults = True
 add_module_names = False
 html_static_path = ["static"]
 html_css_files = ["custom.css"]
+autodoc_mock_imports = ["winrt"]
