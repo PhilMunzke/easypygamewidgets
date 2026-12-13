@@ -13,7 +13,7 @@ import collections
 import pygame
 
 from . import easing, event, misc
-from .assets.theme import load_global_theme
+from .assets.theme import load_global_theme, _update_accent_color
 from .button import Button
 from .checkbox import Checkbox
 from .combobox import Combobox
@@ -21,7 +21,7 @@ from .dialog import Dialog
 from .entry import Entry
 from .font import default_font, emoji_font, Font, SysFont, tooltip_font
 from .label import Label
-from .misc import create_frames, create_pygame_layer, disable_update_check, link_pygame_window, schedule
+from .misc import create_frames, create_pygame_layer, disable_update_check, link_pygame_window, schedule, disable_custom_accent_color
 from .particle_sprayer import ParticleSprayer
 from .screen import Screen
 from .slider import Slider
@@ -37,6 +37,9 @@ def flip() -> None:
     """
     if not misc._pg: misc._check_linked()
     misc._update_clock()
+    if misc._update_accent_color:
+        misc._update_accent_color = False
+        _update_accent_color()
     for widget in misc._all_widgets:
         if isinstance(widget, tuple):
             if isinstance(widget[0], collections.abc.Callable):

@@ -3,17 +3,57 @@
 # https://github.com/PhilMunzke/easypygamewidgets
 """Theme system for styling widgets globally or per widget type. Themes are stored in JSON files."""
 
+import colorsys
 import functools
 import inspect
 import json
 import os
-from typing import Callable, ParamSpec, TypeVar
+import sys
+from typing import Callable, ParamSpec, TypeVar, cast
 
+from .. import misc
 from ..font import default_font, emoji_font, tooltip_font
 from ..misc import _normalize_color as nc
 
 _parameters = ParamSpec("_parameters")
 _return_type = TypeVar("_return_type")
+
+_accent = None
+_ACCENT_DEFAULTS: dict[str, tuple[int, int, int, int]] = {
+    "active_unpressed_mark_color": (255, 255, 255, 255),
+    "disabled_unpressed_mark_color": (150, 150, 150, 255),
+    "active_hover_mark_color": (255, 255, 255, 255),
+    "disabled_hover_mark_color": (150, 150, 150, 255),
+    "active_pressed_mark_color": (200, 200, 200, 255),
+
+    "selection_color": (0, 120, 215, 255),
+    "disabled_selection_color": (32, 106, 163, 255),
+
+    "active_unpressed_used_background_color": (30, 30, 30, 255),
+    "disabled_unpressed_used_background_color": (20, 20, 20, 255),
+    "active_hover_used_background_color": (30, 30, 30, 255),
+    "disabled_hover_used_background_color": (20, 20, 20, 255),
+    "active_pressed_used_background_color": (30, 30, 30, 255),
+    "active_unpressed_dot_color": (255, 255, 255, 255),
+    "disabled_unpressed_dot_color": (150, 150, 150, 255),
+    "active_hover_dot_color": (255, 255, 255, 255),
+    "disabled_hover_dot_color": (150, 150, 150, 255),
+    "active_pressed_dot_color": (200, 200, 200, 255),
+}
+_accent_keys: set[str] = set(_ACCENT_DEFAULTS)
+_ACCENT_BASE: dict[str, str] = {
+    "active_hover_mark_color": "active_unpressed_mark_color",
+    "active_pressed_mark_color": "active_unpressed_mark_color",
+    "disabled_selection_color": "selection_color",
+    "disabled_unpressed_used_background_color": "active_unpressed_used_background_color",
+    "active_hover_used_background_color": "active_unpressed_used_background_color",
+    "disabled_hover_used_background_color": "active_unpressed_used_background_color",
+    "active_pressed_used_background_color": "active_unpressed_used_background_color",
+    "disabled_unpressed_dot_color": "active_unpressed_dot_color",
+    "active_hover_dot_color": "active_unpressed_dot_color",
+    "disabled_hover_dot_color": "active_unpressed_dot_color",
+    "active_pressed_dot_color": "active_unpressed_dot_color",
+}
 
 
 def _themed(func: Callable[_parameters, _return_type]) -> Callable[_parameters, _return_type]:
@@ -44,13 +84,19 @@ def _themed(func: Callable[_parameters, _return_type]) -> Callable[_parameters, 
         """
         bound = sig.bind_partial(*args, **kwargs)
         possible_overrides = _widget_style_dic.get(widget_name, {})
+        accent_bound = []
         for name in theme_param_names:
             if name not in bound.arguments:
                 if name in possible_overrides:
                     kwargs[name] = possible_overrides[name]
                 else:
                     kwargs[name] = _style_dic[name]
-        return func(*args, **kwargs)
+                    if name in _accent_keys: accent_bound.append(name)
+        result = func(*args, **kwargs)
+        if accent_bound and args:
+            try: args[0]._accent_bound = tuple(accent_bound)
+            except AttributeError: pass
+        return result
 
     return _wrapper
 
@@ -281,11 +327,11 @@ _style_dic = {
     "disabled_hover_border_color": (60, 60, 60, 255),
     "active_pressed_border_color": (50, 50, 50, 255),
 
-    "active_unpressed_mark_color": (255, 255, 255, 255),
-    "disabled_unpressed_mark_color": (150, 150, 150, 255),
-    "active_hover_mark_color": (255, 255, 255, 255),
-    "disabled_hover_mark_color": (150, 150, 150, 255),
-    "active_pressed_mark_color": (200, 200, 200, 255),
+    "active_unpressed_mark_color": _ACCENT_DEFAULTS["active_unpressed_mark_color"],
+    "disabled_unpressed_mark_color": _ACCENT_DEFAULTS["disabled_unpressed_mark_color"],
+    "active_hover_mark_color": _ACCENT_DEFAULTS["active_hover_mark_color"],
+    "disabled_hover_mark_color": _ACCENT_DEFAULTS["disabled_hover_mark_color"],
+    "active_pressed_mark_color": _ACCENT_DEFAULTS["active_pressed_mark_color"],
     "active_unpressed_mark_background_color": (30, 30, 30, 255),
     "disabled_unpressed_mark_background_color": (20, 20, 20, 255),
     "active_hover_mark_background_color": (45, 45, 45, 255),
@@ -324,8 +370,8 @@ _style_dic = {
     "disabled_hover_divider_color": (60, 60, 60, 255),
     "active_pressed_divider_color": (50, 50, 50, 255),
 
-    "selection_color": (0, 120, 215, 255),
-    "disabled_selection_color": (32, 106, 163, 255),
+    "selection_color": _ACCENT_DEFAULTS["selection_color"],
+    "disabled_selection_color": _ACCENT_DEFAULTS["disabled_selection_color"],
 
     "active_unpressed_shadow_color": (50, 50, 50, 200),
     "disabled_unpressed_shadow_color": (50, 50, 50, 200),
@@ -343,21 +389,21 @@ _style_dic = {
     "disabled_hover_strikethrough_color": None,
     "active_pressed_strikethrough_color": None,
 
-    "active_unpressed_used_background_color": (30, 30, 30, 255),
-    "disabled_unpressed_used_background_color": (20, 20, 20, 255),
-    "active_hover_used_background_color": (30, 30, 30, 255),
-    "disabled_hover_used_background_color": (20, 20, 20, 255),
-    "active_pressed_used_background_color": (30, 30, 30, 255),
+    "active_unpressed_used_background_color": _ACCENT_DEFAULTS["active_unpressed_used_background_color"],
+    "disabled_unpressed_used_background_color": _ACCENT_DEFAULTS["disabled_unpressed_used_background_color"],
+    "active_hover_used_background_color": _ACCENT_DEFAULTS["active_hover_used_background_color"],
+    "disabled_hover_used_background_color": _ACCENT_DEFAULTS["disabled_hover_used_background_color"],
+    "active_pressed_used_background_color": _ACCENT_DEFAULTS["active_pressed_used_background_color"],
     "active_unpressed_unused_background_color": (60, 60, 60, 255),
     "disabled_unpressed_unused_background_color": (30, 30, 30, 255),
     "active_hover_unused_background_color": (60, 60, 60, 255),
     "disabled_hover_unused_background_color": (30, 30, 30, 255),
     "active_pressed_unused_background_color": (60, 60, 60, 255),
-    "active_unpressed_dot_color": (255, 255, 255, 255),
-    "disabled_unpressed_dot_color": (150, 150, 150, 255),
-    "active_hover_dot_color": (255, 255, 255, 255),
-    "disabled_hover_dot_color": (150, 150, 150, 255),
-    "active_pressed_dot_color": (200, 200, 200, 255),
+    "active_unpressed_dot_color": _ACCENT_DEFAULTS["active_unpressed_dot_color"],
+    "disabled_unpressed_dot_color": _ACCENT_DEFAULTS["disabled_unpressed_dot_color"],
+    "active_hover_dot_color": _ACCENT_DEFAULTS["active_hover_dot_color"],
+    "disabled_hover_dot_color": _ACCENT_DEFAULTS["disabled_hover_dot_color"],
+    "active_pressed_dot_color": _ACCENT_DEFAULTS["active_pressed_dot_color"],
     "active_unpressed_display_color": (255, 255, 255, 255),
     "disabled_unpressed_display_color": (150, 150, 150, 255),
     "active_hover_display_color": (255, 255, 255, 255),
@@ -412,6 +458,7 @@ def load_global_theme(path: str | os.PathLike) -> None:
     global_data = {key: value for key, value in data.items() if key not in widget_blocks}
 
     _apply_theme_data(global_data, _style_dic)
+    _accent_keys.difference_update(global_data)
     for widget_name, widget_data in widget_blocks.items():
         target = _widget_style_dic.setdefault(widget_name, {})
         _apply_theme_data(widget_data, target)
@@ -474,3 +521,48 @@ def _apply_theme_data(data: dict, target: dict) -> None:
         target (dict): the target to write the data into
     """
     for key, value in data.items(): target[key] = nc(value) if key in _COLOR_KEYS else value
+
+
+def _update_accent_color() -> None:
+    """
+    Internally used to set the accent color that is selected on the OS. This functionality can be disabled with 'easypygamewidgets.disable_custom_accent_color()'.
+    NOTE: This only works on Windows for now.
+    """
+    if sys.platform=="win32": return None
+
+    global _accent
+    if misc._disable_custom_accent_color: new_color = None
+    else:
+        from winrt.windows.ui.viewmanagement import UISettings, UIColorType
+        new_color = UISettings().get_color_value(UIColorType.ACCENT)
+        new_color = (new_color.r, new_color.g, new_color.b, 255)
+    if new_color==_accent: return
+    _accent = new_color
+    changes = {}
+    for key in _accent_keys:
+        old_value = nc(cast(tuple[int, int, int, int], _style_dic[key]))
+        default = _ACCENT_DEFAULTS[key]
+        if new_color is None: value = nc(default)
+        else:
+            base = _ACCENT_DEFAULTS[_ACCENT_BASE.get(key)]
+            hue, light, saturation = colorsys.rgb_to_hls(*(c/255 for c in new_color[:3]))
+            base_light, base_saturation = colorsys.rgb_to_hls(*(c/255 for c in base[:3]))[1:]
+            key_light, key_saturation = colorsys.rgb_to_hls(*(c/255 for c in default[:3]))[1:]
+            light = min(1, max(0, light+key_light-base_light))
+            saturation = min(1, max(0, saturation+key_saturation-base_saturation))
+            red, green, blue = colorsys.hls_to_rgb(hue, light, saturation)
+            value = nc((round(red*255), round(green*255), round(blue*255), new_color[3]))
+        _style_dic[key] = value
+        changes[key] = (old_value, value)
+    for widget in misc._all_widgets:
+        bound = getattr(widget, "_accent_bound", None)
+        if not bound: continue
+        for key in bound:
+            if key not in changes: continue
+            old_value, new_value = changes[key]
+            if getattr(widget, f"_{key}", None)==old_value:
+                setattr(widget, f"_{key}", new_value)
+                widget._needs_redraw = True
+
+
+_update_accent_color()

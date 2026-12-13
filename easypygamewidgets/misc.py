@@ -28,7 +28,7 @@ if TYPE_CHECKING:
     from easypygamewidgets import Widget
 
 _pg: pygame.Surface | None = None
-_check_disabled: bool = False
+_update_check_disabled: bool = False
 _all_widgets = []
 _scheduled_functions: list[epw_types.ScheduledTask] = []
 _last_tick: int | float | None = None
@@ -37,12 +37,14 @@ SYNC_FRAME_LOAD_LIMIT: int = 600
 _pending_frame_queues: list[tuple[queue.Queue, list[pygame.Surface]]] = []
 _animations: list[Animation] = []
 _frame_id: int = 0
-
+_update_accent_color: bool = False
+_disable_custom_accent_color: bool = False
 
 def _update_clock() -> None:
     """Internally used to calculate the delta time."""
-    global _last_tick, _dt, _frame_id
+    global _last_tick, _dt, _frame_id, _update_accent_color
     _frame_id += 1
+    if not _disable_custom_accent_color and _frame_id%300==0: _update_accent_color = True
     now = time.time()
     if _last_tick is None: _dt = 0
     else: _dt = now-_last_tick
@@ -52,15 +54,15 @@ def _update_clock() -> None:
 
 def _check_update() -> None:
     """Internally used to check for library updates."""
-    global _check_disabled
-    if _check_disabled: return
+    global _update_check_disabled
+    if _update_check_disabled: return
     url = "https://raw.githubusercontent.com/PhilMunzke/easypygamewidgets/master/info.json"
     try:
         response = requests.get(url)
         response.raise_for_status()
         data = response.json()
         latest_version = data["version"]
-        current_version = "26.53"
+        current_version = "26.54"
         if latest_version!=current_version:
             print(
                 f"\033[31mAn update is available. Download it now with 'pip install --upgrade easypygamewidgets'\n"
@@ -71,9 +73,9 @@ def _check_update() -> None:
 
 
 def disable_update_check() -> None:
-    """Disable the update check for faster startup time and no text in the console."""
-    global _check_disabled
-    _check_disabled = True
+    """Disable the update check for no text in the console."""
+    global _update_check_disabled
+    _update_check_disabled = True
 
 
 def _check_linked() -> None:
@@ -563,3 +565,11 @@ def _get_vars(obj: object, to_update: list[str]) -> list[Any]:
         list[Any]: A tuple of the current values of the variables.
     """
     return [getattr(obj, attr) for attr in to_update if hasattr(obj, attr)]
+
+
+def disable_custom_accent_color() -> None:
+    """Disable OS accent color matching for widgets."""
+    global _disable_custom_accent_color, _update_accent_color
+    _disable_custom_accent_color, _update_accent_color = True, False
+    from .assets import theme
+    theme._update_accent_color()

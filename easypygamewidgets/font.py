@@ -30,8 +30,8 @@ class Font:
             font_path (str|os.PathLike, optional): the path to the font file (default: Roboto Mono Regular)
             font_size (int, optional): the font size in pixels (default: 26)
             line_spacing (int|None, optional): the line spacing in pixels (default: font_size+4)
-            bold (bool, optional): weather the font is bold or not
-            italic (bool, optional): weather the font is italic or not
+            bold (bool, optional): whether the font is bold or not
+            italic (bool, optional): whether the font is italic or not
             data (any, optional): Arbitrary user data attached to the font.
         """
         self.font = pygame.font.Font(font_path, font_size)
@@ -60,8 +60,8 @@ class SysFont:
             font (str, optional): the name of the font (default: Arial)
             font_size (int, optional): the font size in pixels (default: 26)
             line_spacing (int|None, optional): the line spacing in pixels (default: font_size+4)
-            bold (bool, optional): weather the font is bold or not
-            italic (bool, optional): weather the font is italic or not
+            bold (bool, optional): whether the font is bold or not
+            italic (bool, optional): whether the font is italic or not
             data (any, optional): Arbitrary user data attached to the widget.
         """
         self.font = pygame.font.SysFont(font, font_size)

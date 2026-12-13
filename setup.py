@@ -6,7 +6,7 @@ from setuptools import find_namespace_packages, setup
 
 setup(
     name="easypygamewidgets",
-    version="26.53",
+    version="26.54",
     author="Phil Munzke",
     author_email="phil.munzke@icloud.com",
     description="Create GUIs for pygame.",
