@@ -3,9 +3,23 @@ EasyPygameWidgets
 
 easypygamewidgets is a widget library for pygame and based on `pygame-ce <https://pyga.me>`_.
 
+Installation
+------------
+
+Windows
+
 .. code-block:: console
 
    pip install easypygamewidgets
+
+Linux/macOS
+
+.. code-block:: console
+
+   python3 -m pip install easypygamewidgets
+
+Widget Overview
+---------------
 
 .. toctree::
    :hidden:

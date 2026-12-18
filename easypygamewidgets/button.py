@@ -868,7 +868,7 @@ def _render_button_surface(button: Button, is_hovering: bool) -> None:
             border_bottom_left_radius=button.bottom_left_corner_radius,
             border_bottom_right_radius=button.bottom_right_corner_radius
         )
-    if not button.hide_border:
+    if not button.hide_border and button.border_thickness > 0:
         pygame.draw.rect(
             cached, brd_color, local_rect, width=button.border_thickness,
             border_top_left_radius=button.top_left_corner_radius,

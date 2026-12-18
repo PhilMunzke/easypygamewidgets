@@ -1229,7 +1229,7 @@ def _render_dialog_surface(dialog: Dialog, is_hovering: bool) -> None:
             border_bottom_left_radius=dialog.bottom_left_corner_radius,
             border_bottom_right_radius=dialog.bottom_right_corner_radius
         )
-    if not dialog.hide_border:
+    if not dialog.hide_border and dialog.border_thickness > 0:
         pygame.draw.rect(
             cached, brd_color, local_rect, width=dialog.border_thickness,
             border_top_left_radius=dialog.top_left_corner_radius,

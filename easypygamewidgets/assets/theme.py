@@ -195,16 +195,16 @@ _widget_style_dic: dict[str, dict] = {
 
 _style_dic = {
     # border thickness
-    "border_thickness": 2,
+    "border_thickness": 0,
 
     # collision system
     "alpha_based_collision_system": False,
 
     # corner radius
-    "top_left_corner_radius": 25,
-    "top_right_corner_radius": 25,
-    "bottom_left_corner_radius": 25,
-    "bottom_right_corner_radius": 25,
+    "top_left_corner_radius": 17,
+    "top_right_corner_radius": 17,
+    "bottom_left_corner_radius": 17,
+    "bottom_right_corner_radius": 17,
 
     # cursor
     "active_hover_cursor": None,
@@ -317,9 +317,9 @@ _style_dic = {
     "disabled_hover_text_color": (150, 150, 150, 255),
     "active_pressed_text_color": (200, 200, 200, 255),
     "active_unpressed_background_color": (50, 50, 50, 255),
-    "disabled_unpressed_background_color": (30, 30, 30, 255),
+    "disabled_unpressed_background_color": (40, 40, 40, 255),
     "active_hover_background_color": (70, 70, 70, 255),
-    "disabled_hover_background_color": (30, 30, 30, 255),
+    "disabled_hover_background_color": (40, 40, 40, 255),
     "active_pressed_background_color": (40, 40, 40, 255),
     "active_unpressed_border_color": (100, 100, 100, 255),
     "disabled_unpressed_border_color": (60, 60, 60, 255),
@@ -395,9 +395,9 @@ _style_dic = {
     "disabled_hover_used_background_color": _ACCENT_DEFAULTS["disabled_hover_used_background_color"],
     "active_pressed_used_background_color": _ACCENT_DEFAULTS["active_pressed_used_background_color"],
     "active_unpressed_unused_background_color": (60, 60, 60, 255),
-    "disabled_unpressed_unused_background_color": (30, 30, 30, 255),
+    "disabled_unpressed_unused_background_color": (40, 40, 40, 255),
     "active_hover_unused_background_color": (60, 60, 60, 255),
-    "disabled_hover_unused_background_color": (30, 30, 30, 255),
+    "disabled_hover_unused_background_color": (40, 40, 40, 255),
     "active_pressed_unused_background_color": (60, 60, 60, 255),
     "active_unpressed_dot_color": _ACCENT_DEFAULTS["active_unpressed_dot_color"],
     "disabled_unpressed_dot_color": _ACCENT_DEFAULTS["disabled_unpressed_dot_color"],

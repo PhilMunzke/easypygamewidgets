@@ -1034,7 +1034,7 @@ def _render_tooltip_surface(tooltip: Tooltip, is_hovering: bool) -> None:
             icon if isinstance(icon, pygame.Surface) else cast(easypygamewidgets.Surface, icon).surface, (local_rect.height, local_rect.height)
         )
         cached.blit(scaled_icon, (0, 0))
-    if not tooltip.hide_border:
+    if not tooltip.hide_border and tooltip.border_thickness > 0:
         tmp = pygame.Surface(pygame.Rect(local_rect).size, pygame.SRCALPHA)
         pygame.draw.rect(
             tmp, brd_color, tmp.get_rect(), width=tooltip.border_thickness,

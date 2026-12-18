@@ -1970,7 +1970,7 @@ def _render_combobox_surface(combobox: Combobox, is_hovering: bool) -> None:
             border_bottom_left_radius=combobox.bottom_left_corner_radius,
             border_bottom_right_radius=combobox.bottom_right_corner_radius
         )
-    if not combobox.hide_border:
+    if not combobox.hide_border and combobox.border_thickness > 0:
         pygame.draw.rect(
             cached, brd_color, local_rect, width=combobox.border_thickness,
             border_top_left_radius=combobox.top_left_corner_radius,
@@ -2124,7 +2124,7 @@ def _render_combobox_surface(combobox: Combobox, is_hovering: bool) -> None:
                 border_bottom_right_radius=combobox.bottom_right_corner_radius
             )
             dropdown.blit(mask, (0, 0), special_flags=pygame.BLEND_RGBA_MULT)
-            if not combobox.hide_dropdown_border:
+            if not combobox.hide_dropdown_border and combobox.border_thickness > 0:
                 if combobox.state=="enabled":
                     if combobox.pressed and combobox.dropdown_hovered:
                         dropdown_brd_color = combobox.active_pressed_border_dropdown_color

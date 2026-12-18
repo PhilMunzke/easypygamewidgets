@@ -1328,7 +1328,7 @@ def _render_label_surface(label: Label, is_hovering: bool) -> None:
         )
         shape_surf.set_alpha(bg_color[3])
         label.original_surface.blit(shape_surf, (0, 0))
-    if not label.hide_border:
+    if not label.hide_border and label.border_thickness > 0:
         shape_surf = pygame.Surface((label._width, label._height), pygame.SRCALPHA)
         pygame.draw.rect(
             shape_surf, brd_color, draw_req_rect, width=label.border_thickness,

@@ -1063,7 +1063,7 @@ def _render_checkbox_surface(checkbox: Checkbox, is_hovering: bool) -> None:
             border_bottom_left_radius=checkbox.bottom_left_corner_radius,
             border_bottom_right_radius=checkbox.bottom_right_corner_radius
         )
-    if not checkbox.hide_border:
+    if not checkbox.hide_border and checkbox.border_thickness > 0:
         pygame.draw.rect(
             cached, brd_color, local_rect, width=checkbox.border_thickness,
             border_top_left_radius=checkbox.top_left_corner_radius,

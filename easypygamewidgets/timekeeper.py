@@ -1156,7 +1156,7 @@ def _render_timekeeper_surface(timekeeper: Timekeeper, is_hovering: bool) -> Non
             border_bottom_left_radius=timekeeper.bottom_left_corner_radius,
             border_bottom_right_radius=timekeeper.bottom_right_corner_radius
         )
-    if not timekeeper.hide_border:
+    if not timekeeper.hide_border and timekeeper.border_thickness > 0:
         pygame.draw.rect(
             cached, brd_color, draw_rect, width=timekeeper.border_thickness,
             border_top_left_radius=timekeeper.top_left_corner_radius,

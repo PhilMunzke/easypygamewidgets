@@ -1378,7 +1378,7 @@ def _render_entry_surface(entry: Entry, is_hovering: bool) -> None:
             border_bottom_left_radius=entry.bottom_left_corner_radius,
             border_bottom_right_radius=entry.bottom_right_corner_radius
         )
-    if not entry.hide_border:
+    if not entry.hide_border and entry.border_thickness > 0:
         pygame.draw.rect(
             cached, brd_color, local_rect, width=entry.border_thickness,
             border_top_left_radius=entry.top_left_corner_radius,

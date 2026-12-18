@@ -1396,7 +1396,7 @@ def _render_slider_surface(slider: Slider, is_hovering: bool) -> None:
         pygame.draw.rect(fill_surf, bg_color_used, used_fill_rect)
         clip_surf.blit(fill_surf, (0, 0), special_flags=pygame.BLEND_RGBA_MIN)
         cached.blit(clip_surf, track_rect.topleft)
-    if not slider.hide_border:
+    if not slider.hide_border and slider.border_thickness > 0:
         pygame.draw.rect(
             cached, brd_color, track_rect, width=slider.border_thickness, border_top_left_radius=tl,
             border_top_right_radius=tr, border_bottom_left_radius=bl,
