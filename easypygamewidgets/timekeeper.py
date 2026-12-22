@@ -104,7 +104,7 @@ class Timekeeper(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatabl
             smart_minutes: If minutes are shown whenever they're not zero even if show_minutes is False.
             show_hours: If hours are included in the time.
             smart_hours: If hours are shown whenever they're non-zero, even if show_hours is False.
-            state: Initial state, 'enabled' or 'disabled'. Defaults to 'enabled' if not given.
+            state: Initial state, 'enabled' or 'disabled'. (Default: 'enabled')
             active_unpressed_text_color: RGBA text color while enabled, not pressed, not hovered.
             disabled_unpressed_text_color: RGBA text color while disabled, not hovered.
             active_hover_text_color: RGBA text color while enabled and hovered.

@@ -105,7 +105,7 @@ class Checkbox(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable)
             height: Fixed checkbox height in pixels. Ignored if auto_size is True.
             text: The text displayed next to the checkbox mark.
             checked: Initial checked state.
-            state: Initial state, 'enabled' or 'disabled'. Defaults to 'enabled' if not given.
+            state: Initial state, 'enabled' or 'disabled'. (Default: 'enabled')
             active_unpressed_text_color: RGBA text color while enabled, not pressed, not hovered.
             disabled_unpressed_text_color: RGBA text color while disabled, not hovered.
             active_hover_text_color: RGBA text color while enabled and hovered.

@@ -131,7 +131,7 @@ class Slider(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable):
             start: The minimum value of the slider's range.
             end: The maximum value of the slider's range.
             initial_value: The slider's starting value. Defaults to start if not given.
-            state: Initial state, 'enabled' or 'disabled'. Defaults to 'enabled' if not given.
+            state: Initial state, 'enabled' or 'disabled'. (Default: 'enabled')
             top_left_corner_radius: Corner radius in pixels for the top-left corner.
             top_right_corner_radius: Corner radius in pixels for the top-right corner.
             bottom_left_corner_radius: Corner radius in pixels for the bottom-left corner.

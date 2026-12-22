@@ -62,7 +62,7 @@ class SysFont:
             line_spacing (int|None, optional): the line spacing in pixels (default: font_size+4)
             bold (bool, optional): whether the font is bold or not
             italic (bool, optional): whether the font is italic or not
-            data (any, optional): Arbitrary user data attached to the widget.
+            data (any, optional): Arbitrary user data attached to the font.
         """
         self.font = pygame.font.SysFont(font, font_size)
         self.font.set_bold(bold)

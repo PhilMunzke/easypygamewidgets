@@ -74,7 +74,7 @@ class ParticleSprayer(Widget, Screenable, Deletable, Clonable, Animatable):
 
         Args:
             screen: The Screen this sprayer is attached to. If None, the sprayer is created without a parent screen.
-            state: Initial state, 'enabled' or 'disabled'. Defaults to 'enabled' if not given.
+            state: Initial state, 'enabled' or 'disabled'. (Default: 'enabled')
             width: The width of the area particles can spawn in.
             height: The height of the area particles can spawn in.
             active_hover_cursor: Custom cursor shown on hover while enabled.

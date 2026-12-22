@@ -50,7 +50,7 @@ class Surface(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable):
             frames: A single pygame.Surface or an iterable of pygame.Surface objects used as animation frames. The first
                 frame is shown initially.
             screen: The Screen this surface is attached to. If None, the surface is created without a parent screen.
-            state: Initial state, 'enabled' or 'disabled'. Defaults to 'enabled' if not given.
+            state: Initial state, 'enabled' or 'disabled'. (Default: 'enabled')
             hide_surface: If True, the surface is not rendered.
             active_hover_cursor: Custom cursor shown on hover while enabled.
             disabled_hover_cursor: Custom cursor shown on hover while disabled.

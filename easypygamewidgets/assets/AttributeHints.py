@@ -8,6 +8,7 @@ They're used for the config and configure commands on widgets.
 
 from __future__ import annotations
 
+import os
 from collections.abc import Callable, Iterable
 from typing import Any, TYPE_CHECKING, TypedDict
 
@@ -423,6 +424,8 @@ class EntryConfig(TypedDict, total=False):
     placeholder_text: str
     text: str
     character_limit: int | None
+    read_only: bool
+    copy_icon: pygame.Surface | str | os.PathLike
     show: str
     active_unpressed_text_color: color
     disabled_unpressed_text_color: color
@@ -441,6 +444,9 @@ class EntryConfig(TypedDict, total=False):
     active_pressed_border_color: color
     selection_color: color
     disabled_selection_color: color
+    active_unpressed_copy_highlight_color: color
+    active_hover_copy_highlight_color: color
+    active_pressed_copy_highlight_color: color
     border_thickness: int
     hide_text: bool
     hide_background: bool

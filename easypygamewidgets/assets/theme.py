@@ -8,6 +8,7 @@ import functools
 import inspect
 import json
 import os
+import pathlib
 import sys
 from typing import Callable, ParamSpec, TypeVar, cast
 
@@ -29,11 +30,11 @@ _ACCENT_DEFAULTS: dict[str, tuple[int, int, int, int]] = {
     "selection_color": (0, 120, 215, 255),
     "disabled_selection_color": (32, 106, 163, 255),
 
-    "active_unpressed_used_background_color": (30, 30, 30, 255),
+    "active_unpressed_used_background_color": (40, 40, 40, 255),
     "disabled_unpressed_used_background_color": (20, 20, 20, 255),
-    "active_hover_used_background_color": (30, 30, 30, 255),
+    "active_hover_used_background_color": (40, 40, 40, 255),
     "disabled_hover_used_background_color": (20, 20, 20, 255),
-    "active_pressed_used_background_color": (30, 30, 30, 255),
+    "active_pressed_used_background_color": (40, 40, 40, 255),
     "active_unpressed_dot_color": (255, 255, 255, 255),
     "disabled_unpressed_dot_color": (150, 150, 150, 255),
     "active_hover_dot_color": (255, 255, 255, 255),
@@ -252,6 +253,7 @@ _style_dic = {
     "character_limit": None,
     "repeat_delay": 500,
     "repeat_interval": 50,
+    "copy_icon": os.path.join(pathlib.Path(__file__).resolve().parent, "entry", "copy.png"),
     # particle sprayer
     "spraying": True,
     "repeated_spraying": True,
@@ -332,7 +334,7 @@ _style_dic = {
     "active_hover_mark_color": _ACCENT_DEFAULTS["active_hover_mark_color"],
     "disabled_hover_mark_color": _ACCENT_DEFAULTS["disabled_hover_mark_color"],
     "active_pressed_mark_color": _ACCENT_DEFAULTS["active_pressed_mark_color"],
-    "active_unpressed_mark_background_color": (30, 30, 30, 255),
+    "active_unpressed_mark_background_color": (40, 40, 40, 255),
     "disabled_unpressed_mark_background_color": (20, 20, 20, 255),
     "active_hover_mark_background_color": (45, 45, 45, 255),
     "disabled_hover_mark_background_color": (20, 20, 20, 255),
@@ -344,9 +346,9 @@ _style_dic = {
     "disabled_hover_text_dropdown_color": (150, 150, 150, 255),
     "active_pressed_text_dropdown_color": (200, 200, 200, 255),
     "active_unpressed_background_dropdown_color": (50, 50, 50, 255),
-    "disabled_unpressed_background_dropdown_color": (30, 30, 30, 255),
+    "disabled_unpressed_background_dropdown_color": (40, 40, 40, 255),
     "active_hover_background_dropdown_color": (70, 70, 70, 255),
-    "disabled_hover_background_dropdown_color": (30, 30, 30, 255),
+    "disabled_hover_background_dropdown_color": (40, 40, 40, 255),
     "active_pressed_background_dropdown_color": (40, 40, 40, 255),
     "active_unpressed_border_dropdown_color": (100, 100, 100, 255),
     "disabled_unpressed_border_dropdown_color": (60, 60, 60, 255),
@@ -372,6 +374,9 @@ _style_dic = {
 
     "selection_color": _ACCENT_DEFAULTS["selection_color"],
     "disabled_selection_color": _ACCENT_DEFAULTS["disabled_selection_color"],
+    "active_unpressed_copy_highlight_color": (255, 255, 255, 50),
+    "active_hover_copy_highlight_color": (255, 255, 255, 70),
+    "active_pressed_copy_highlight_color": (255, 255, 255, 30),
 
     "active_unpressed_shadow_color": (50, 50, 50, 200),
     "disabled_unpressed_shadow_color": (50, 50, 50, 200),
@@ -491,7 +496,7 @@ _COLOR_KEYS: frozenset[str] = frozenset[str](
         "active_hover_description_color", "disabled_hover_description_color", "active_pressed_description_color",
         "active_unpressed_divider_color", "disabled_unpressed_divider_color", "active_hover_divider_color",
         "disabled_hover_divider_color", "active_pressed_divider_color",
-        "selection_color", "disabled_selection_color",
+        "selection_color", "disabled_selection_color", "active_unpressed_copy_highlight_color", "active_hover_copy_highlight_color", "active_pressed_copy_highlight_color",
         "active_unpressed_shadow_color", "disabled_unpressed_shadow_color", "active_hover_shadow_color",
         "disabled_hover_shadow_color", "active_pressed_shadow_color",
         "active_unpressed_underline_color", "disabled_unpressed_underline_color", "active_hover_underline_color",

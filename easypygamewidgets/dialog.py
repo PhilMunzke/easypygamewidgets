@@ -121,7 +121,7 @@ class Dialog(Widget, Screenable, Deletable, Animatable):
             widgets: A list of Button widgets shown in the dialog's action row, e.g. 'OK'/'Cancel' buttons.
             widgets_spacing: Horizontal spacing in pixels between widgets.
             widget_alignment: Alignment of the widget row: 'left', 'center', 'right', or 'stretched'.
-            state: Initial state, 'enabled' or 'disabled'. Defaults to 'enabled' if not given.
+            state: Initial state, 'enabled' or 'disabled'. (Default: 'enabled')
             active_unpressed_title_color: RGBA title color while enabled, not pressed, not hovered.
             disabled_unpressed_title_color: RGBA title color while disabled, not hovered.
             active_hover_title_color: RGBA title color while enabled and hovered.

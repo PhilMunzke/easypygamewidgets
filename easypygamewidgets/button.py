@@ -87,7 +87,7 @@ class Button(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable):
             width: Fixed button width in pixels. Ignored if auto_size is True.
             height: Fixed button height in pixels. Ignored if auto_size is True.
             text: The text displayed on the button.
-            state: Initial state, 'enabled' or 'disabled'. Defaults to 'enabled' if not given.
+            state: Initial state, 'enabled' or 'disabled'. (Default: 'enabled')
             active_unpressed_text_color: RGBA text color while enabled, not pressed, not hovered.
             disabled_unpressed_text_color: RGBA text color while disabled, not hovered.
             active_hover_text_color: RGBA text color while enabled and hovered.

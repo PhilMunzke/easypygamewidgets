@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import os
 import sys
 from typing import Any, Self, TYPE_CHECKING, Unpack
 
@@ -23,18 +24,19 @@ if TYPE_CHECKING:
 pygame.init()
 
 TO_UPDATE = [f"_{attr}" for attr in [
-    "pressed", "state", "is_hovered", "text", "font", "alignment", "alignment_spacing", "line_spacing", "hide_text",
+    "pressed", "state", "is_hovered", "text", "copy_icon", "font", "alignment", "alignment_spacing", "line_spacing", "hide_text",
     "hide_background", "hide_border", "width", "height", "auto_size", "min_width", "max_width", "min_height",
     "max_height", "border_thickness", "top_left_corner_radius", "top_right_corner_radius", "bottom_left_corner_radius",
     "bottom_right_corner_radius", "focused", "cursor_visible", "cursor_position", "blinking_cursor", "scroll_offset",
-    "selected_text", "hide_selection", "show", "placeholder_text", "blinking_speed",
+    "selected_text", "hide_selection", "show", "placeholder_text", "blinking_speed", "show_copy_icon",
 
     "active_hover_background_color", "active_hover_border_color", "active_hover_text_color",
     "active_pressed_background_color", "active_pressed_border_color", "active_pressed_text_color",
     "active_unpressed_background_color", "active_unpressed_border_color", "active_unpressed_text_color",
     "disabled_hover_background_color", "disabled_hover_border_color", "disabled_hover_text_color",
     "disabled_selection_color", "disabled_unpressed_background_color", "disabled_unpressed_border_color",
-    "disabled_unpressed_text_color", "selection_color"
+    "disabled_unpressed_text_color", "selection_color",
+    "active_unpressed_copy_highlight_color", "active_hover_copy_highlight_color", "active_pressed_copy_highlight_color"
 ]]
 
 
@@ -44,7 +46,7 @@ class Entry(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable):
     @_themed
     def __init__(self, screen: easypygamewidgets.Screen | None = None, auto_size: bool = True, width: int = 180,
                  height: int = 80, placeholder_text: str = "",
-                 text: str = "", character_limit: int | None = sd["character_limit"],
+                 text: str = "", character_limit: int | None = sd["character_limit"], read_only: bool = False, copy_icon: str | os.PathLike | pygame.Surface = sd["copy_icon"],
                  show: str | None = None, state: str | None = None,
                  active_unpressed_text_color: color = sd["active_unpressed_text_color"],
                  disabled_unpressed_text_color: color = sd["disabled_unpressed_text_color"],
@@ -63,6 +65,9 @@ class Entry(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable):
                  active_pressed_border_color: color = sd["active_pressed_border_color"],
                  selection_color: color = sd["selection_color"],
                  disabled_selection_color: color = sd["disabled_selection_color"],
+                 active_unpressed_copy_highlight_color: color = sd["active_unpressed_copy_highlight_color"],
+                 active_hover_copy_highlight_color: color = sd["active_hover_copy_highlight_color"],
+                 active_pressed_copy_highlight_color: color = sd["active_pressed_copy_highlight_color"],
                  border_thickness: int = sd["border_thickness"],
                  hide_text: bool = False,
                  hide_background: bool = False,
@@ -98,8 +103,10 @@ class Entry(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable):
             placeholder_text: Text shown when the entry is empty and not focused.
             text: Initial text content.
             character_limit: Maximum number of characters allowed. None means no limit.
+            read_only: If this is enabled, the user can select text and copy it but can't type anything. example use case: codeblocks, id/seed copying (Default: False)
+            copy_icon: The icon path or a surface that should be used for the copy icon when 'read_only' is active.
             show: If given, each character is masked and displayed as this character (e.g. for password fields).
-            state: Initial state, 'enabled' or 'disabled'. Defaults to 'enabled' if not given.
+            state: Initial state, 'enabled' or 'disabled'. (Default: 'enabled')
             active_unpressed_text_color: RGBA text color while enabled, not pressed, not hovered.
             disabled_unpressed_text_color: RGBA text color while disabled, not hovered.
             active_hover_text_color: RGBA text color while enabled and hovered.
@@ -117,6 +124,12 @@ class Entry(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable):
             active_pressed_border_color: RGBA border color while enabled and pressed.
             selection_color: RGBA background color for selected text while enabled.
             disabled_selection_color: RGBA background color for selected text while disabled.
+            active_unpressed_copy_highlight_color: RGBA highlight color behind the copy icon of a 'read_only' entry while the icon is not pressed and not hovered.
+                (Default: (255, 255, 255, 50))
+            active_hover_copy_highlight_color: RGBA highlight color behind the copy icon of a 'read_only' entry while the icon is enabled and hovered.
+                (Default: (255, 255, 255, 70))
+            active_pressed_copy_highlight_color: RGBA highlight color behind the copy icon of a 'read_only' entry while the icon is enabled and pressed.
+                (Default: (255, 255, 255, 30))
             border_thickness: Border width in pixels.
             hide_text: If True, text is not rendered.
             hide_background: If True, the background fill is not rendered.
@@ -195,6 +208,11 @@ class Entry(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable):
         self._placeholder_text = placeholder_text
         self._text = text
         self._character_limit = character_limit
+        self._read_only = read_only
+        if not isinstance(copy_icon, (pygame.Surface, str, os.PathLike)):
+            raise ValueError(f"'copy_icon' does not match any required type.\ngot: {type(copy_icon)}\nexpected any of: pygame.Surface, str, os.PathLike")
+        if isinstance(copy_icon, (str, os.PathLike)) and not os.path.exists(copy_icon): raise FileNotFoundError("'copy_icon' does not refer to a valid path")
+        self._copy_icon = copy_icon if isinstance(copy_icon, pygame.Surface) else pygame.image.load(copy_icon).convert_alpha()
         self._show = show
         self._active_unpressed_text_color = misc._normalize_color(active_unpressed_text_color)
         self._disabled_unpressed_text_color = misc._normalize_color(disabled_unpressed_text_color)
@@ -213,6 +231,9 @@ class Entry(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable):
         self._active_pressed_border_color = misc._normalize_color(active_pressed_border_color)
         self._selection_color = misc._normalize_color(selection_color)
         self._disabled_selection_color = misc._normalize_color(disabled_selection_color)
+        self._active_unpressed_copy_highlight_color = misc._normalize_color(active_unpressed_copy_highlight_color)
+        self._active_hover_copy_highlight_color = misc._normalize_color(active_hover_copy_highlight_color)
+        self._active_pressed_copy_highlight_color = misc._normalize_color(active_pressed_copy_highlight_color)
         self._border_thickness = border_thickness
         self._hide_text = hide_text
         self._hide_background = hide_background
@@ -279,6 +300,10 @@ class Entry(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable):
         self._next_repeat_time = 0
         self._cursor_visible = visible
         self._last_blink_time = pygame.time.get_ticks()
+        self._show_copy_icon = False
+        self._copy_button_rect = None
+        self._pressed_copy_button = False
+        self._copy_button_radius = 0
         self._bindings = {}
         self._is_hovered = False
         self._last_visual_state = None
@@ -324,6 +349,25 @@ class Entry(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable):
     @character_limit.setter
     def character_limit(self, value):
         self._character_limit = value
+
+    @property
+    def read_only(self):
+        return self._read_only
+
+    @read_only.setter
+    def read_only(self, value):
+        self._read_only = value
+
+    @property
+    def copy_icon(self):
+        return self._copy_icon
+
+    @copy_icon.setter
+    def copy_icon(self, value):
+        if not isinstance(value, (pygame.Surface, str, os.PathLike)):
+            raise ValueError(f"'copy_icon' does not match any required type.\ngot: {type(value)}\nexpected any of: pygame.Surface, str, os.PathLike")
+        if isinstance(value, (str, os.PathLike)) and not os.path.exists(value): raise FileNotFoundError("'copy_icon' does not refer to a valid path")
+        self._copy_icon = value if isinstance(value, pygame.Surface) else pygame.image.load(value).convert_alpha()
 
     @property
     def show(self):
@@ -468,6 +512,30 @@ class Entry(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable):
     @disabled_selection_color.setter
     def disabled_selection_color(self, value):
         self._disabled_selection_color = misc._normalize_color(value)
+
+    @property
+    def active_unpressed_copy_highlight_color(self):
+        return self._active_unpressed_copy_highlight_color
+
+    @active_unpressed_copy_highlight_color.setter
+    def active_unpressed_copy_highlight_color(self, value):
+        self._active_unpressed_copy_highlight_color = misc._normalize_color(value)
+
+    @property
+    def active_hover_copy_highlight_color(self):
+        return self._active_hover_copy_highlight_color
+
+    @active_hover_copy_highlight_color.setter
+    def active_hover_copy_highlight_color(self, value):
+        self._active_hover_copy_highlight_color = misc._normalize_color(value)
+
+    @property
+    def active_pressed_copy_highlight_color(self):
+        return self._active_pressed_copy_highlight_color
+
+    @active_pressed_copy_highlight_color.setter
+    def active_pressed_copy_highlight_color(self, value):
+        self._active_pressed_copy_highlight_color = misc._normalize_color(value)
 
     @property
     def border_thickness(self):
@@ -828,6 +896,38 @@ class Entry(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable):
         self._last_blink_time = value
 
     @property
+    def show_copy_icon(self):
+        return self._show_copy_icon
+
+    @show_copy_icon.setter
+    def show_copy_icon(self, value):
+        self._show_copy_icon = value
+
+    @property
+    def copy_button_rect(self):
+        return self._copy_button_rect
+
+    @copy_button_rect.setter
+    def copy_button_rect(self, value):
+        self._copy_button_rect = value
+
+    @property
+    def pressed_copy_button(self):
+        return self._pressed_copy_button
+
+    @pressed_copy_button.setter
+    def pressed_copy_button(self, value):
+        self._pressed_copy_button = value
+
+    @property
+    def copy_button_radius(self):
+        return self._copy_button_radius
+
+    @copy_button_radius.setter
+    def copy_button_radius(self, value):
+        self._copy_button_radius = value
+
+    @property
     def last_visual_state(self):
         return self._last_visual_state
 
@@ -1179,16 +1279,16 @@ class Entry(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable):
         if is_hovering and not getattr(self, "is_hovered", False):
             self._is_hovered = True
             self.trigger_event(MOUSE_IN)
-            if self._tooltip:
-                self._tooltip.show()
+            if self._tooltip: self._tooltip.show()
+            if self.read_only: self.show_copy_icon = True
         elif is_hovering and getattr(self, "is_hovered", False):
             self._is_hovered = True
             self.trigger_event(HOVER)
         elif not is_hovering and getattr(self, "is_hovered", False):
             self._is_hovered = False
             self.trigger_event(MOUSE_OUT)
-            if self._tooltip:
-                self._tooltip.hide()
+            if self._tooltip: self._tooltip.hide()
+            if self.read_only: self.show_copy_icon = False
 
     def _react(self, event: pygame.Event | None = None) -> None:
         """
@@ -1200,6 +1300,7 @@ class Entry(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable):
         if self._state!="enabled" or not self._visible:
             self._pressed = False
             self._focused = False
+            self._pressed_copy_button = False
             return
         display_text = self.get_display_text()
         is_inside = misc._is_point_over_widget(self, pygame.mouse.get_pos())
@@ -1222,7 +1323,20 @@ class Entry(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable):
             return min(len(display_text), len(self._text))
 
         if event:
-            if event.type==pygame.MOUSEBUTTONDOWN and event.button==1:
+            if event.type in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP) and event.button==1 and self._copy_button_rect is not None:
+                draw_topleft = self._rect.move(misc._get_offset(self)).topleft
+                local_mouse_x, local_mouse_y = event.pos[0]-draw_topleft[0]+0.5, event.pos[1]-draw_topleft[1]+0.5
+                corner_dx = local_mouse_x-min(max(local_mouse_x, self._copy_button_rect.left+self._copy_button_radius), self._copy_button_rect.right-self._copy_button_radius)
+                corner_dy = local_mouse_y-min(max(local_mouse_y, self._copy_button_rect.top+self._copy_button_radius), self._copy_button_rect.bottom-self._copy_button_radius)
+                on_copy_button = is_inside and self._copy_button_rect.collidepoint(local_mouse_x, local_mouse_y) and corner_dx**2+corner_dy**2 <= self._copy_button_radius**2
+            else: on_copy_button = False
+            if event.type==pygame.MOUSEBUTTONDOWN and event.button==1 and on_copy_button: self._pressed_copy_button = True
+            elif event.type==pygame.MOUSEBUTTONUP and event.button==1 and self._pressed_copy_button:
+                self._pressed_copy_button = False
+                if on_copy_button:
+                    pygame.scrap.put_text(self._text)
+                    self.trigger_event(COPY)
+            elif event.type==pygame.MOUSEBUTTONDOWN and event.button==1:
                 if is_inside:
                     self.trigger_event(PRESS)
                 if not self._focused:
@@ -1300,39 +1414,40 @@ def _process_key_action(entry: Entry, key: int, unicode_char: str) -> None:
                 entry.text_copy()
                 entry.trigger_event(COPY)
             elif key==pygame.K_v:
-                entry.text_paste()
-                entry.trigger_event(PASTE)
+                if not entry.read_only:
+                    entry.text_paste()
+                    entry.trigger_event(PASTE)
             elif key==pygame.K_x:
-                entry.text_cut()
-                entry.trigger_event(CUT)
+                if not entry.read_only:
+                    entry.text_cut()
+                    entry.trigger_event(CUT)
         if key==pygame.K_a:
             entry.selection_anchor = 0
             entry.cursor_position = len(entry.text)
             entry.text_select(position_end=len(entry.text))
             entry.trigger_event(SELECT_ALL)
         return
-    if key==pygame.K_BACKSPACE:
-        if entry.selected_text:
-            entry.text_delete(*entry.selected_text)
-            entry.selected_text = None
-        elif entry.cursor_position > 0:
-            entry.text_delete(entry.cursor_position-1, entry.cursor_position)
-        entry.trigger_event(BACKSPACE)
-        return
-    elif key==pygame.K_DELETE:
-        if entry.selected_text:
-            entry.text_delete(*entry.selected_text)
-            entry.selected_text = None
-        elif entry.cursor_position < len(entry.text):
-            entry.text_delete(entry.cursor_position, entry.cursor_position+1)
-        entry.trigger_event(DELETE)
-        return
-    elif unicode_char.isprintable() and unicode_char!="":
-        if entry.selected_text:
-            entry.text_delete(*entry.selected_text)
-            entry.selected_text = None
-        entry.text_insert(unicode_char, entry.cursor_position)
-        entry.trigger_event(TYPING)
+    if not entry.read_only:
+        if key==pygame.K_BACKSPACE:
+            if entry.selected_text:
+                entry.text_delete(*entry.selected_text)
+                entry.selected_text = None
+            elif entry.cursor_position > 0: entry.text_delete(entry.cursor_position-1, entry.cursor_position)
+            entry.trigger_event(BACKSPACE)
+            return
+        elif key==pygame.K_DELETE:
+            if entry.selected_text:
+                entry.text_delete(*entry.selected_text)
+                entry.selected_text = None
+            elif entry.cursor_position < len(entry.text): entry.text_delete(entry.cursor_position, entry.cursor_position+1)
+            entry.trigger_event(DELETE)
+            return
+        elif unicode_char.isprintable() and unicode_char!="":
+            if entry.selected_text:
+                entry.text_delete(*entry.selected_text)
+                entry.selected_text = None
+            entry.text_insert(unicode_char, entry.cursor_position)
+            entry.trigger_event(TYPING)
 
 
 def _render_entry_surface(entry: Entry, is_hovering: bool) -> None:
@@ -1415,36 +1530,27 @@ def _render_entry_surface(entry: Entry, is_hovering: bool) -> None:
         visible_right = local_rect.right-entry.alignment_spacing
         visible_width = visible_right-visible_left
         cursor_x_rel = entry.font.size(display_text[:entry.cursor_position])[0]
-        if entry.auto_size:
-            entry.scroll_offset = 0
+        if entry.auto_size: entry.scroll_offset = 0
         if text_rect.width > visible_width and not entry.auto_size:
             text_rect.topleft = (visible_left+entry.scroll_offset, surf_top)
             cursor_screen_x = text_rect.x+cursor_x_rel
-            if cursor_screen_x > visible_right:
-                entry.scroll_offset -= (cursor_screen_x-visible_right)
-            elif cursor_screen_x < visible_left:
-                entry.scroll_offset += (visible_left-cursor_screen_x)
+            if cursor_screen_x > visible_right: entry.scroll_offset -= (cursor_screen_x-visible_right)
+            elif cursor_screen_x < visible_left: entry.scroll_offset += (visible_left-cursor_screen_x)
             min_scroll = visible_width-text_rect.width
             max_scroll = 0
             entry.scroll_offset = max(min_scroll, min(max_scroll, entry.scroll_offset))
             text_rect.x = visible_left+entry.scroll_offset
         else:
             entry.scroll_offset = 0
-            if entry.alignment=="left":
-                text_rect.topleft = (visible_left, surf_top)
-            elif entry.alignment=="right":
-                text_rect.topright = (visible_right, surf_top)
-            else:
-                text_rect.topleft = (local_rect.centerx-text_rect.width//2, surf_top)
+            if entry.alignment=="left": text_rect.topleft = (visible_left, surf_top)
+            elif entry.alignment=="right": text_rect.topright = (visible_right, surf_top)
+            else: text_rect.topleft = (local_rect.centerx-text_rect.width//2, surf_top)
         if entry.selected_text and entry.selected_text[0]!=entry.selected_text[1]:
             start_idx = min(entry.selected_text)
             end_idx = max(entry.selected_text)
             sel_start_x = entry.font.size(display_text[:start_idx])[0]
             sel_end_x = entry.font.size(display_text[:end_idx])[0]
-            highlight_rect = pygame.Rect(
-                text_rect.x+sel_start_x, text_rect.top, sel_end_x-sel_start_x,
-                text_rect.height
-            )
+            highlight_rect = pygame.Rect(text_rect.x+sel_start_x, text_rect.top, sel_end_x-sel_start_x, text_rect.height)
             if not entry.hide_selection:
                 sel_surf = pygame.Surface((highlight_rect.width, highlight_rect.height), pygame.SRCALPHA)
                 sel_surf.fill(selection_color)
@@ -1462,8 +1568,37 @@ def _render_entry_surface(entry: Entry, is_hovering: bool) -> None:
                     cursor_rect = cursor_surf.get_rect(center=(line_x, text_rect.centery))
                     cached.blit(cursor_surf, cursor_rect)
         entry.local_text_x = text_rect.x
+    if entry.read_only and entry.show_copy_icon and entry.state=="enabled":
+        raw_width, raw_height = entry._copy_icon.get_size()
+        scale_factor = min(base_width/raw_width, base_height/raw_height)/2
+        copy_icon = pygame.transform.scale(entry._copy_icon, (max(1, int(raw_width*scale_factor)), max(1, int(raw_height*scale_factor))))
+        padding = max(2, copy_icon.get_width()//5)
+        highlight_rect = pygame.Rect(0, 0, copy_icon.get_width()+padding*2, copy_icon.get_height()+padding*2)
+        edge_gap = (base_height-highlight_rect.height)/2
+        highlight_rect.midright = (base_width-edge_gap, local_rect.centery)
+        copy_icon_rect = copy_icon.get_rect(center=highlight_rect.center)
+        draw_topleft = entry._rect.move(misc._get_offset(entry)).topleft
+        mouse_x, mouse_y = pygame.mouse.get_pos()
+        entry._copy_button_rect = highlight_rect
+        outer_radius = min(entry.top_right_corner_radius, entry.bottom_right_corner_radius, base_height/2)
+        corner_radius = outer_radius-edge_gap
+        # my idea was that entries with a weird ratio should have a different formula to calculate the corner_radius because it would've been 0 otherwise
+        if corner_radius < 5: corner_radius = max(outer_radius-edge_gap, highlight_rect.height/4)/2
+        entry.copy_button_radius = min(corner_radius, highlight_rect.width/3, highlight_rect.height/3)
+        local_mouse_x, local_mouse_y = mouse_x-draw_topleft[0]+0.5, mouse_y-draw_topleft[1]+0.5
+        corner_dx = local_mouse_x-min(max(local_mouse_x, highlight_rect.left+entry._copy_button_radius), highlight_rect.right-entry._copy_button_radius)
+        corner_dy = local_mouse_y-min(max(local_mouse_y, highlight_rect.top+entry._copy_button_radius), highlight_rect.bottom-entry._copy_button_radius)
+        icon_hovered = is_hovering and highlight_rect.collidepoint(local_mouse_x, local_mouse_y) and corner_dx**2+corner_dy**2 <= entry._copy_button_radius**2
+        highlight_surface = pygame.Surface(highlight_rect.size, pygame.SRCALPHA)
+        if icon_hovered and entry._pressed_copy_button: highlight_color = entry.active_pressed_copy_highlight_color
+        elif icon_hovered and not entry._pressed_copy_button: highlight_color = entry.active_hover_copy_highlight_color
+        else: highlight_color = entry.active_unpressed_copy_highlight_color
+        pygame.draw.rect(highlight_surface, highlight_color, highlight_surface.get_rect(), border_radius=int(corner_radius))
+        cached.blit(highlight_surface, highlight_rect)
+        cached.blit(copy_icon, copy_icon_rect)
+    else: entry._copy_button_rect = None
     cached.set_clip(None)
     entry.original_surface = cached
     entry._last_visual_state = misc._get_vars(entry, TO_UPDATE)
-    entry._needs_redraw = False
+    entry._needs_redraw = entry.read_only and entry.show_copy_icon
     entry._needs_transform = True

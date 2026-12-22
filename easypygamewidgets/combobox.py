@@ -144,7 +144,7 @@ class Combobox(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable)
             dropdown_spacing: Vertical padding in pixels for every dropdown item.
             dropdown_alignment: Dropdown text alignment: 'left', 'right', 'center', or 'stretched'
             dropdown_alignment_spacing: Horizontal padding reserved around the aligned dropdown options.
-            state: Initial state, 'enabled' or 'disabled'. Defaults to 'enabled' if not given.
+            state: Initial state, 'enabled' or 'disabled'. (Default: 'enabled')
             active_unpressed_text_color: RGBA text color while enabled, not pressed, not hovered.
             disabled_unpressed_text_color: RGBA text color while disabled, not hovered.
             active_hover_text_color: RGBA text color while enabled and hovered.

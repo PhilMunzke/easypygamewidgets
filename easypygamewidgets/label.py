@@ -111,7 +111,7 @@ class Label(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable):
             width: Fixed label width in pixels. Ignored if auto_size is True.
             height: Fixed label height in pixels. Ignored if auto_size is True.
             text: The label's text.
-            state: Initial state, 'enabled' or 'disabled'. Defaults to 'enabled' if not given.
+            state: Initial state, 'enabled' or 'disabled'. (Default: 'enabled')
             active_hover_text_color: RGBA text color while enabled and hovered.
             active_hover_shadow_color: RGBA shadow color while enabled and hovered.
             active_hover_background_color: RGBA background color while enabled and hovered.
