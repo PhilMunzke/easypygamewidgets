@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 
 pygame.init()
 
-TO_UPDATE = [f"_{attr}" for attr in [
+_TO_UPDATE = [f"_{attr}" for attr in [
     "pressed", "state", "is_hovered", "text", "font", "alignment", "alignment_spacing", "line_spacing", "hide_text",
     "hide_background", "hide_border", "width", "height", "auto_size", "min_width", "max_width", "min_height",
     "max_height", "border_thickness", "top_left_corner_radius", "top_right_corner_radius", "bottom_left_corner_radius",
@@ -1151,7 +1151,7 @@ class Label(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable):
             return
         mouse_pos = pygame.mouse.get_pos()
         is_hovering = misc._is_point_over_widget(self, mouse_pos)
-        current_visual_state = misc._get_vars(self, TO_UPDATE)
+        current_visual_state = misc._get_vars(self, _TO_UPDATE)
         if self._needs_redraw or self._last_visual_state!=current_visual_state:
             _render_label_surface(self, is_hovering)
         if self._needs_transform: self._apply_transform()
@@ -1409,7 +1409,7 @@ def _render_label_surface(label: Label, is_hovering: bool) -> None:
             shape_surf.set_alpha(strikethrough_color[3])
             pygame.draw.line(shape_surf, strikethrough_color, start_pos, end_pos, 2)
             label.original_surface.blit(shape_surf, final_text_rect)
-    label._last_visual_state = misc._get_vars(label, TO_UPDATE)
+    label._last_visual_state = misc._get_vars(label, _TO_UPDATE)
     label.needs_redraw = False
     label.needs_transform = True
     label.cached_surface = label.original_surface

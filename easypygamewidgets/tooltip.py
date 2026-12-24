@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 
 pygame.init()
 
-TO_UPDATE = [f"_{attr}" for attr in [
+_TO_UPDATE = [f"_{attr}" for attr in [
     "pressed", "state", "is_hovered", "text", "font", "alignment", "alignment_spacing", "line_spacing", "hide_text",
     "hide_background", "hide_border", "width", "height", "auto_size", "min_width", "max_width", "min_height",
     "max_height", "border_thickness", "top_left_corner_radius", "top_right_corner_radius", "bottom_left_corner_radius",
@@ -931,7 +931,7 @@ class Tooltip(Widget, Deletable, Clonable, Animatable):
         self._font.set_linesize(self._line_spacing)
         mouse_pos = pygame.mouse.get_pos()
         is_hovering = misc._is_point_over_widget(self, (0, 0))
-        current_visual_state = misc._get_vars(self, TO_UPDATE)
+        current_visual_state = misc._get_vars(self, _TO_UPDATE)
         if self._needs_redraw or self._last_visual_state!=current_visual_state:
             _render_tooltip_surface(self, is_hovering)
         if self._needs_transform: self._apply_transform()
@@ -1098,6 +1098,6 @@ def _render_tooltip_surface(tooltip: Tooltip, is_hovering: bool) -> None:
                     )
     tooltip.original_surface = cached
     tooltip.cached_surface = cached
-    tooltip._last_visual_state = misc._get_vars(tooltip, TO_UPDATE)
+    tooltip._last_visual_state = misc._get_vars(tooltip, _TO_UPDATE)
     tooltip.needs_redraw = False
     tooltip.needs_transform = True

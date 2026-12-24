@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 
 pygame.init()
 
-TO_UPDATE = [f"_{attr}" for attr in [
+_TO_UPDATE = [f"_{attr}" for attr in [
     "pressed", "state", "is_hovered", "text", "font", "alignment", "alignment_spacing", "line_spacing", "hide_text",
     "hide_background", "hide_border", "width", "height", "auto_size", "min_width", "max_width", "min_height",
     "max_height", "border_thickness", "top_left_corner_radius", "top_right_corner_radius", "bottom_left_corner_radius",
@@ -749,7 +749,7 @@ class Button(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable):
         if not self._alive or not self._visible: return
         mouse_pos = pygame.mouse.get_pos()
         is_hovering = misc._is_point_over_widget(self, mouse_pos)
-        current_visual_state = misc._get_vars(self, TO_UPDATE)
+        current_visual_state = misc._get_vars(self, _TO_UPDATE)
         if self._needs_redraw or self._last_visual_state!=current_visual_state: _render_button_surface(self, is_hovering)
 
         if self._needs_transform: self._apply_transform()
@@ -923,6 +923,6 @@ def _render_button_surface(button: Button, is_hovering: bool) -> None:
                     cached.blit(text_surf, text_surf.get_rect(centerx=local_rect.centerx, top=surf_top))
     button.original_surface = cached
     button.cached_surface = cached
-    button._last_visual_state = misc._get_vars(button, TO_UPDATE)
+    button._last_visual_state = misc._get_vars(button, _TO_UPDATE)
     button.needs_redraw = False
     button._needs_transform = True

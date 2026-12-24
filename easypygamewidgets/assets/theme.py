@@ -13,6 +13,7 @@ import sys
 from typing import Callable, ParamSpec, TypeVar, cast
 
 from .. import misc
+from ..easing import ease_in_out_sine, ease_out_sine
 from ..font import default_font, emoji_font, tooltip_font
 from ..misc import _normalize_color as nc
 
@@ -21,11 +22,11 @@ _return_type = TypeVar("_return_type")
 
 _accent = None
 _ACCENT_DEFAULTS: dict[str, tuple[int, int, int, int]] = {
-    "active_unpressed_mark_color": (255, 255, 255, 255),
-    "disabled_unpressed_mark_color": (150, 150, 150, 255),
-    "active_hover_mark_color": (255, 255, 255, 255),
-    "disabled_hover_mark_color": (150, 150, 150, 255),
-    "active_pressed_mark_color": (200, 200, 200, 255),
+    "active_unpressed_indicator_color": (255, 255, 255, 255),
+    "disabled_unpressed_indicator_color": (150, 150, 150, 255),
+    "active_hover_indicator_color": (255, 255, 255, 255),
+    "disabled_hover_indicator_color": (150, 150, 150, 255),
+    "active_pressed_indicator_color": (200, 200, 200, 255),
 
     "selection_color": (0, 120, 215, 255),
     "disabled_selection_color": (32, 106, 163, 255),
@@ -43,8 +44,8 @@ _ACCENT_DEFAULTS: dict[str, tuple[int, int, int, int]] = {
 }
 _accent_keys: set[str] = set(_ACCENT_DEFAULTS)
 _ACCENT_BASE: dict[str, str] = {
-    "active_hover_mark_color": "active_unpressed_mark_color",
-    "active_pressed_mark_color": "active_unpressed_mark_color",
+    "active_hover_indicator_color": "active_unpressed_indicator_color",
+    "active_pressed_indicator_color": "active_unpressed_indicator_color",
     "disabled_selection_color": "selection_color",
     "disabled_unpressed_used_background_color": "active_unpressed_used_background_color",
     "active_hover_used_background_color": "active_unpressed_used_background_color",
@@ -245,6 +246,11 @@ _style_dic = {
     "visible": True,
 
     # widget specific
+    # checkbox specific
+    "checkbox_indicator_animation": {"rotation": 0, "duration": .2, "easing": ease_in_out_sine, "indicator_points": ((0.15, 0.5), (0.4, 0.8), (0.85, 0.2)), "style": "stroke",
+                                     "starting_point": (0, 0)},
+    # combobox specific
+    "dropdown_animation": {"duration": .2, "easing": ease_in_out_sine, "style": "slide"},
     # dialog specific
     "divider_thickness": 1,
     # entry specific
@@ -254,6 +260,7 @@ _style_dic = {
     "repeat_delay": 500,
     "repeat_interval": 50,
     "copy_icon": os.path.join(pathlib.Path(__file__).resolve().parent, "entry", "copy.png"),
+    "copy_icon_animation": {"duration": .2, "easing": ease_in_out_sine, "style": "fade"},
     # particle sprayer
     "spraying": True,
     "repeated_spraying": True,
@@ -299,6 +306,7 @@ _style_dic = {
     "show_value_when_pressed": True,
     "show_value_when_unpressed": False,
     "trigger_hold_delay": 150,
+    "slider_animation": {"duration": .3, "easing": ease_out_sine},
     # surface specific
     "fps": 60,
     "looping": True,
@@ -329,16 +337,16 @@ _style_dic = {
     "disabled_hover_border_color": (60, 60, 60, 255),
     "active_pressed_border_color": (50, 50, 50, 255),
 
-    "active_unpressed_mark_color": _ACCENT_DEFAULTS["active_unpressed_mark_color"],
-    "disabled_unpressed_mark_color": _ACCENT_DEFAULTS["disabled_unpressed_mark_color"],
-    "active_hover_mark_color": _ACCENT_DEFAULTS["active_hover_mark_color"],
-    "disabled_hover_mark_color": _ACCENT_DEFAULTS["disabled_hover_mark_color"],
-    "active_pressed_mark_color": _ACCENT_DEFAULTS["active_pressed_mark_color"],
-    "active_unpressed_mark_background_color": (40, 40, 40, 255),
-    "disabled_unpressed_mark_background_color": (20, 20, 20, 255),
-    "active_hover_mark_background_color": (45, 45, 45, 255),
-    "disabled_hover_mark_background_color": (20, 20, 20, 255),
-    "active_pressed_mark_background_color": (25, 25, 25, 255),
+    "active_unpressed_indicator_color": _ACCENT_DEFAULTS["active_unpressed_indicator_color"],
+    "disabled_unpressed_indicator_color": _ACCENT_DEFAULTS["disabled_unpressed_indicator_color"],
+    "active_hover_indicator_color": _ACCENT_DEFAULTS["active_hover_indicator_color"],
+    "disabled_hover_indicator_color": _ACCENT_DEFAULTS["disabled_hover_indicator_color"],
+    "active_pressed_indicator_color": _ACCENT_DEFAULTS["active_pressed_indicator_color"],
+    "active_unpressed_indicator_background_color": (40, 40, 40, 255),
+    "disabled_unpressed_indicator_background_color": (20, 20, 20, 255),
+    "active_hover_indicator_background_color": (45, 45, 45, 255),
+    "disabled_hover_indicator_background_color": (20, 20, 20, 255),
+    "active_pressed_indicator_background_color": (25, 25, 25, 255),
 
     "active_unpressed_text_dropdown_color": (255, 255, 255, 255),
     "disabled_unpressed_text_dropdown_color": (150, 150, 150, 255),
@@ -477,11 +485,11 @@ _COLOR_KEYS: frozenset[str] = frozenset[str](
         "active_hover_background_color", "disabled_hover_background_color", "active_pressed_background_color",
         "active_unpressed_border_color", "disabled_unpressed_border_color", "active_hover_border_color",
         "disabled_hover_border_color", "active_pressed_border_color",
-        "active_unpressed_mark_color", "disabled_unpressed_mark_color", "active_hover_mark_color",
-        "disabled_hover_mark_color", "active_pressed_mark_color",
-        "active_unpressed_mark_background_color", "disabled_unpressed_mark_background_color",
-        "active_hover_mark_background_color", "disabled_hover_mark_background_color",
-        "active_pressed_mark_background_color",
+        "active_unpressed_indicator_color", "disabled_unpressed_indicator_color", "active_hover_indicator_color",
+        "disabled_hover_indicator_color", "active_pressed_indicator_color",
+        "active_unpressed_indicator_background_color", "disabled_unpressed_indicator_background_color",
+        "active_hover_indicator_background_color", "disabled_hover_indicator_background_color",
+        "active_pressed_indicator_background_color",
         "active_unpressed_text_dropdown_color", "disabled_unpressed_text_dropdown_color",
         "active_hover_text_dropdown_color", "disabled_hover_text_dropdown_color",
         "active_pressed_text_dropdown_color", "active_unpressed_background_dropdown_color",

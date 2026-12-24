@@ -11,13 +11,13 @@ window = pygame.display.set_mode((800, 600))
 clock = pygame.time.Clock()
 epw.link_pygame_window(window)
 
-stopwatch = epw.Timekeeper(ticking=True, start_at=0)
+stopwatch = epw.Timekeeper(ticking=True, start_at=9*60+55, time_animation="apple", time_animation_duration=1)
 stopwatch.place(50, 50)
 
-timer = epw.Timekeeper(ticking=True, start_at=90, end_at=0, reversed_ticking=True)
+timer = epw.Timekeeper(ticking=True, start_at=70, end_at=0, reversed_ticking=True, time_animation="fade", time_animation_duration=1)
 timer.place(50, 200)
 
-timer_with_milliseconds = epw.Timekeeper(ticking=True, start_at=90, end_at=-60, reversed_ticking=True, show_milliseconds=True)
+timer_with_milliseconds = epw.Timekeeper(ticking=True, start_at=75, end_at=-60, reversed_ticking=True, show_milliseconds=True, time_animation="slide", time_animation_duration=1)
 timer_with_milliseconds.place(50, 350)
 
 

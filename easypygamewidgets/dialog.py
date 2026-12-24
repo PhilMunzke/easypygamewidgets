@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 
 pygame.init()
 
-TO_UPDATE = [f"_{attr}" for attr in [
+_TO_UPDATE = [f"_{attr}" for attr in [
     "pressed", "state", "is_hovered", "title", "description", "title_font", "description_font", "title_alignment",
     "description_alignment", "title_alignment_spacing", "description_alignment_spacing", "title_line_spacing",
     "description_line_spacing", "widgets", "widgets_spacing", "widget_alignment", "widget_area_padding",
@@ -1054,7 +1054,7 @@ class Dialog(Widget, Screenable, Deletable, Animatable):
         if self._visible and self._darken_background_with_alpha > 0:
             surface.blit(self._cached_darken_surface, (0, 0))
 
-        current_visual_state = misc._get_vars(self, TO_UPDATE)
+        current_visual_state = misc._get_vars(self, _TO_UPDATE)
         if self._needs_redraw or self._last_visual_state!=current_visual_state:
             _render_dialog_surface(self, is_hovering)
         if self._needs_transform: self._apply_transform()
@@ -1307,6 +1307,6 @@ def _render_dialog_surface(dialog: Dialog, is_hovering: bool) -> None:
                 cursor_x += w.width+dialog.widgets_spacing
     dialog.original_surface = cached
     dialog.cached_surface = cached
-    dialog._last_visual_state = misc._get_vars(dialog, TO_UPDATE)
+    dialog._last_visual_state = misc._get_vars(dialog, _TO_UPDATE)
     dialog._needs_redraw = False
     dialog._needs_transform = True

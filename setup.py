@@ -6,7 +6,7 @@ from setuptools import find_namespace_packages, setup
 
 setup(
     name="easypygamewidgets",
-    version="26.56",
+    version="26.57",
     author="Phil Munzke",
     author_email="phil.munzke@icloud.com",
     description="Create GUIs for pygame.",
@@ -62,7 +62,8 @@ setup(
         "easypygamewidgets": [
             "assets/fonts/*/*.ttf",
             "assets/fonts/*/*.txt",
-            "assets/tooltip/*.png"
+            "assets/tooltip/*.png",
+            "assets/entry/*.png"
         ]
     }
 )

@@ -16,13 +16,14 @@ from easypygamewidgets.assets.epw_types import color
 from easypygamewidgets.assets.events import *
 from easypygamewidgets.assets.theme import _style_dic as sd, _themed
 from easypygamewidgets.masterWidgets import Animatable, Clonable, Deletable, Screenable, Tooltipable, Widget
+from .easing import ease_out_sine
 
 if TYPE_CHECKING:
     import easypygamewidgets
 
 pygame.init()
 
-TO_UPDATE = [f"_{attr}" for attr in [
+_TO_UPDATE = [f"_{attr}" for attr in [
     "pressed", "state", "is_hovered", "text", "font", "alignment", "alignment_spacing", "line_spacing", "hide_text",
     "width", "height", "auto_size", "min_width", "max_width", "min_height", "max_height", "border_thickness",
     "top_left_corner_radius", "top_right_corner_radius", "bottom_left_corner_radius", "bottom_right_corner_radius",
@@ -43,9 +44,11 @@ TO_UPDATE = [f"_{attr}" for attr in [
     "disabled_unpressed_unused_background_color", "disabled_unpressed_used_background_color"
 ]]
 
-
 # PERFECTION
 # better 'width' and 'height' calculations ❌
+
+_SLIDER_ANIMATION_DEFAULTS: dict[str, Any] = {"duration": .3, "easing": ease_out_sine}
+
 
 class Slider(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable):
     """Initializes a slider widget for pygame."""
@@ -54,7 +57,8 @@ class Slider(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable):
     def __init__(self, screen: easypygamewidgets.Screen | None = None, auto_size: bool = True, width: int = 180,
                  height: int = 16,
                  text: str = "easypygamewidgets Slider", start: int | float = 0,
-                 end: int | float = 100, initial_value: int | None = None, state: str | None = None,
+                 end: int | float = 100, initial_value: int | None = None,
+                 slider_animation: dict[str, Any] = sd["slider_animation"], state: str | None = None,
                  top_left_corner_radius: int = sd["top_left_corner_radius"],
                  top_right_corner_radius: int = sd["top_right_corner_radius"],
                  bottom_left_corner_radius: int = sd["bottom_left_corner_radius"],
@@ -131,6 +135,7 @@ class Slider(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable):
             start: The minimum value of the slider's range.
             end: The maximum value of the slider's range.
             initial_value: The slider's starting value. Defaults to start if not given.
+            slider_animation (dict[str, Any]): Animation of the sliders' value. Keys: 'duration' and 'easing'
             state: Initial state, 'enabled' or 'disabled'. (Default: 'enabled')
             top_left_corner_radius: Corner radius in pixels for the top-left corner.
             top_right_corner_radius: Corner radius in pixels for the top-right corner.
@@ -236,6 +241,15 @@ class Slider(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable):
         self._start = start
         self._end = end
         self._value = min(max(initial_value or start, start), end)
+        slider_animation_options = {**_SLIDER_ANIMATION_DEFAULTS, **(slider_animation or {})}
+        unknown = set(slider_animation_options)-set(_SLIDER_ANIMATION_DEFAULTS)
+        if unknown: raise ValueError(f"got unknown slider_animation keys {unknown}\nexpected: {_SLIDER_ANIMATION_DEFAULTS}")
+        if slider_animation_options["duration"] <= 0:
+            raise ValueError(f"got {slider_animation_options["duration"]} for slider_animation['duration']\nexpected a positive number of seconds")
+        if not callable(slider_animation_options["easing"]):
+            raise ValueError(f"got {slider_animation_options["easing"]} for slider_animation['easing']\nexpected a function that takes a float from 0 to 1")
+        self._slider_animation_duration = slider_animation_options["duration"]
+        self._slider_animation_easing = slider_animation_options["easing"]
         self._top_left_corner_radius = top_left_corner_radius
         self._top_right_corner_radius = top_right_corner_radius
         self._bottom_left_corner_radius = bottom_left_corner_radius
@@ -391,6 +405,22 @@ class Slider(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable):
     @value.setter
     def value(self, v):
         self._value = v
+
+    @property
+    def slider_animation_duration(self):
+        return self._slider_animation_duration
+
+    @slider_animation_duration.setter
+    def slider_animation_duration(self, value):
+        self._slider_animation_duration = value
+
+    @property
+    def slider_animation_easing(self):
+        return self._slider_animation_easing
+
+    @slider_animation_easing.setter
+    def slider_animation_easing(self, value):
+        self._slider_animation_easing = value
 
     @property
     def top_left_corner_radius(self):
@@ -1134,17 +1164,19 @@ class Slider(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable):
         """
         return self._value
 
-    def set(self, value: int | float) -> Self:
+    def set(self, value: int | float, with_animation: bool = False) -> Self:
         """
         Sets the slider's current value inbounds of the slider's start/end range.
 
         Args:
             value: The value to set.
+            with_animation (bool): Whether an animation should be played or not.
 
         Returns:
             Self (Self): This slider instance to allow method chaining.
         """
-        self._value = min(max(value, self._start), self._end)
+        if with_animation: self.animate(value=min(max(value, self._start), self._end), duration=self._slider_animation_duration, easing=self._slider_animation_easing)
+        else: self._value = min(max(value, self._start), self._end)
         self._needs_redraw = True
         return self
 
@@ -1179,7 +1211,7 @@ class Slider(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable):
         is_hovering = misc._is_point_over_widget(self, mouse_pos)
 
         if self._auto_size: self._rect = pygame.Rect(self._x, self._y, *self._get_anchor_size())
-        current_visual_state = misc._get_vars(self, TO_UPDATE)
+        current_visual_state = misc._get_vars(self, _TO_UPDATE)
         if self._needs_redraw or self._last_visual_state!=current_visual_state: _render_slider_surface(self, is_hovering)
 
         if self._needs_transform: self._apply_transform()
@@ -1465,7 +1497,7 @@ def _render_slider_surface(slider: Slider, is_hovering: bool) -> None:
             cached.blit(text_surf, text_rect)
     slider.original_surface = cached
     slider.cached_surface = cached
-    slider._last_visual_state = misc._get_vars(slider, TO_UPDATE)
+    slider._last_visual_state = misc._get_vars(slider, _TO_UPDATE)
     slider._needs_redraw = False
     slider._needs_transform = True
 

@@ -18,6 +18,7 @@ from easypygamewidgets.assets.events import *
 from easypygamewidgets.assets.theme import _style_dic as sd, _themed
 from easypygamewidgets.masterWidgets import Animatable, Clonable, Deletable, Screenable, Tooltipable, Widget
 from easypygamewidgets.misc import _normalize_color as nc
+from .easing import ease_in_out_sine
 
 if TYPE_CHECKING:
     import easypygamewidgets
@@ -32,7 +33,7 @@ TO_UPDATE = [f"_{attr}" for attr in [
     "selected_text", "hide_selection", "show", "placeholder_text", "values", "filtering", "max_dropdown_items",
     "floating_dropdown", "dropdown_open", "dropdown_scroll", "dropdown_above", "highlight",
     "casesensitive", "dropdown_spacing", "dropdown_alignment", "dropdown_alignment_spacing", "dropdown_hovered",
-    "hide_dropdown_text", "hide_dropdown_background", "hide_dropdown_border",
+    "hide_dropdown_text", "hide_dropdown_background", "hide_dropdown_border", "dropdown_alpha",
 
     "active_hover_background_color", "active_hover_border_color", "active_hover_text_color",
     "active_pressed_background_color", "active_pressed_border_color", "active_pressed_text_color",
@@ -49,6 +50,9 @@ TO_UPDATE = [f"_{attr}" for attr in [
     "active_pressed_border_dropdown_color"
 ]]
 
+_DROPDOWN_ANIMATION_STYLES = ("fade", "slide")
+_DROPDOWN_ANIMATION_DEFAULTS: dict[str, Any] = {"duration": .2, "easing": ease_in_out_sine, "style": "slide"}
+
 
 class Combobox(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable):
     """Initializes a combobox widget for pygame."""
@@ -62,6 +66,7 @@ class Combobox(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable)
                  floating_dropdown: bool = False, dropdown_offset: Iterable[int] = (0, 4),
                  casesensitive: bool = False, dropdown_spacing: int = 8, dropdown_alignment: str = "left",
                  dropdown_alignment_spacing: int = 20,
+                 dropdown_animation: dict[str, Any] = sd["dropdown_animation"],
                  active_unpressed_text_color: color = sd["active_unpressed_text_color"],
                  disabled_unpressed_text_color: color = sd["disabled_unpressed_text_color"],
                  active_hover_text_color: color = sd["active_hover_text_color"],
@@ -84,10 +89,8 @@ class Combobox(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable)
                  active_hover_text_dropdown_color: color = sd["active_hover_text_dropdown_color"],
                  disabled_hover_text_dropdown_color: color = sd["disabled_hover_text_dropdown_color"],
                  active_pressed_text_dropdown_color: color = sd["active_pressed_text_dropdown_color"],
-                 active_unpressed_background_dropdown_color: color =
-                 sd["active_unpressed_background_dropdown_color"],
-                 disabled_unpressed_background_dropdown_color: color =
-                 sd["disabled_unpressed_background_dropdown_color"],
+                 active_unpressed_background_dropdown_color: color = sd["active_unpressed_background_dropdown_color"],
+                 disabled_unpressed_background_dropdown_color: color = sd["disabled_unpressed_background_dropdown_color"],
                  active_hover_background_dropdown_color: color = sd["active_hover_background_dropdown_color"],
                  disabled_hover_background_dropdown_color: color = sd["disabled_hover_background_dropdown_color"],
                  active_pressed_background_dropdown_color: color = sd["active_pressed_background_dropdown_color"],
@@ -144,6 +147,7 @@ class Combobox(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable)
             dropdown_spacing: Vertical padding in pixels for every dropdown item.
             dropdown_alignment: Dropdown text alignment: 'left', 'right', 'center', or 'stretched'
             dropdown_alignment_spacing: Horizontal padding reserved around the aligned dropdown options.
+            dropdown_animation: Open/close animation of the dropdown. Keys: 'duration', 'easing' and 'style' (styles: 'fade' and 'slide')
             state: Initial state, 'enabled' or 'disabled'. (Default: 'enabled')
             active_unpressed_text_color: RGBA text color while enabled, not pressed, not hovered.
             disabled_unpressed_text_color: RGBA text color while disabled, not hovered.
@@ -237,12 +241,9 @@ class Combobox(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable)
         if auto_size:
             display_text = ""
             if text:
-                if show:
-                    display_text = show*len(text)
-                else:
-                    display_text = text
-            elif placeholder_text:
-                display_text = placeholder_text
+                if show: display_text = show*len(text)
+                else: display_text = text
+            elif placeholder_text: display_text = placeholder_text
             lines = display_text.split("\n")
             total_w = 0
             text_h = font.size(display_text)[1]
@@ -274,6 +275,19 @@ class Combobox(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable)
         self._dropdown_spacing = dropdown_spacing
         self._dropdown_alignment = dropdown_alignment
         self._dropdown_alignment_spacing = dropdown_alignment_spacing
+        self._dropdown_alpha = 0
+        dropdown_animation_options = {**_DROPDOWN_ANIMATION_DEFAULTS, **(dropdown_animation or {})}
+        unknown = set(dropdown_animation_options)-set(_DROPDOWN_ANIMATION_DEFAULTS)
+        if unknown: raise ValueError(f"got unknown dropdown_animation keys {unknown}\nexpected: {_DROPDOWN_ANIMATION_DEFAULTS}")
+        if dropdown_animation_options["duration"] <= 0:
+            raise ValueError(f"got {dropdown_animation_options['duration']} for dropdown_animation['duration']\nexpected a positive number of seconds")
+        if not callable(dropdown_animation_options["easing"]):
+            raise ValueError(f"got {dropdown_animation_options['easing']} for dropdown_animation['easing']\nexpected a function that takes a float from 0 to 1")
+        if dropdown_animation_options["style"] not in _DROPDOWN_ANIMATION_STYLES:
+            raise ValueError(f"got {dropdown_animation_options['style']} for dropdown_animation['style']\nexpected one of: {_DROPDOWN_ANIMATION_STYLES}")
+        self._dropdown_animation_style = dropdown_animation_options["style"]
+        self._dropdown_animation_duration = dropdown_animation_options["duration"]
+        self._dropdown_animation_easing = dropdown_animation_options["easing"]
         self._active_unpressed_text_color = nc(active_unpressed_text_color)
         self._disabled_unpressed_text_color = nc(disabled_unpressed_text_color)
         self._active_hover_text_color = nc(active_hover_text_color)
@@ -501,6 +515,38 @@ class Combobox(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable)
     @dropdown_alignment_spacing.setter
     def dropdown_alignment_spacing(self, value):
         self._dropdown_alignment_spacing = value
+
+    @property
+    def dropdown_alpha(self):
+        return self._dropdown_alpha
+
+    @dropdown_alpha.setter
+    def dropdown_alpha(self, value):
+        self._dropdown_alpha = value
+
+    @property
+    def dropdown_animation_style(self):
+        return self._dropdown_animation_style
+
+    @dropdown_animation_style.setter
+    def dropdown_animation_style(self, value):
+        self._dropdown_animation_style = value
+
+    @property
+    def dropdown_animation_duration(self):
+        return self._dropdown_animation_duration
+
+    @dropdown_animation_duration.setter
+    def dropdown_animation_duration(self, value):
+        self._dropdown_animation_duration = value
+
+    @property
+    def dropdown_animation_easing(self):
+        return self._dropdown_animation_easing
+
+    @dropdown_animation_easing.setter
+    def dropdown_animation_easing(self, value):
+        self._dropdown_animation_easing = value
 
     @property
     def active_unpressed_text_color(self):
@@ -1181,6 +1227,14 @@ class Combobox(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable)
         self._dropdown_open = value
 
     @property
+    def dropdown_alpha(self):
+        return self._dropdown_alpha
+
+    @dropdown_alpha.setter
+    def dropdown_alpha(self, value):
+        self._dropdown_alpha = max(min(value, 255), 0)
+
+    @property
     def dropdown_hovered(self):
         return self._dropdown_hovered
 
@@ -1327,12 +1381,9 @@ class Combobox(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable)
             if self._auto_size:
                 display_text = ""
                 if self._text:
-                    if self._show:
-                        display_text = self._show*len(self._text)
-                    else:
-                        display_text = self._text
-                elif self._placeholder_text and not self._focused:
-                    display_text = self._placeholder_text
+                    if self._show: display_text = self._show*len(self._text)
+                    else: display_text = self._text
+                elif self._placeholder_text: display_text = self._placeholder_text
                 lines = display_text.split("\n")
                 total_w = 0
                 text_h = self._font.size(display_text)[1]
@@ -1466,6 +1517,7 @@ class Combobox(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable)
         Returns:
             Self (Self): This combobox instance to allow method chaining.
         """
+        if not self._dropdown_open: self.animate(dropdown_alpha=255, duration=self._dropdown_animation_duration, easing=self._dropdown_animation_easing)
         self._dropdown_open = True
         self._filtering = filtering
         self._highlight = 0 if filtering else -1
@@ -1481,6 +1533,7 @@ class Combobox(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable)
         Returns:
             Self (Self): This combobox instance to allow method chaining.
         """
+        if self._dropdown_open: self.animate(dropdown_alpha=0, duration=self._dropdown_animation_duration, easing=self._dropdown_animation_easing)
         self._dropdown_open = False
         self._dropdown_hovered = False
         self.trigger_event(COMBOBOX_CLOSED)
@@ -1500,11 +1553,9 @@ class Combobox(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable)
             str: the masked text
         """
         if self._text:
-            if self._show:
-                return self._show*len(self._text)
+            if self._show: return self._show*len(self._text)
             return self._text
-        elif self._placeholder_text and not self._focused:
-            return self._placeholder_text
+        elif self._placeholder_text: return self._placeholder_text
         return ""
 
     def _get_options(self) -> list[str]:
@@ -2053,7 +2104,7 @@ def _render_combobox_surface(combobox: Combobox, is_hovering: bool) -> None:
         combobox.local_text_x = text_rect.x
     cached.set_clip(None)
     combobox._list_local = None
-    if combobox._dropdown_open:
+    if combobox._dropdown_open or combobox._dropdown_alpha > 0:
         dd_rect, list_rect, options = combobox._dropdown_layout()
         if list_rect.height:
             bounds = local_rect.union(dd_rect)
@@ -2144,8 +2195,20 @@ def _render_combobox_surface(combobox: Combobox, is_hovering: bool) -> None:
                     border_bottom_left_radius=combobox.bottom_left_corner_radius,
                     border_bottom_right_radius=combobox.bottom_right_corner_radius
                 )
+            alpha = int(combobox.dropdown_alpha)
+            if alpha <= 0: return None
+            if alpha >= 255: return dropdown
+            t = alpha/255
+            width, height = dropdown.get_size()
+            if combobox._dropdown_animation_style=="slide":
+                animated = pygame.Surface((width, height), pygame.SRCALPHA)
+                visible_h = max(1, int(height*t))
+                y = height-visible_h if combobox._dropdown_above else 0
+                animated.blit(dropdown, (0, y), pygame.Rect(0, y, width, visible_h))
+            else: animated = dropdown.copy()
+            animated.set_alpha(alpha)
             combined = pygame.Surface((base_width+pad_x*2, base_height+pad_y*2), pygame.SRCALPHA)
-            combined.blit(dropdown, dd_rect)
+            combined.blit(animated, dd_rect)
             combined.blit(cached, (pad_x, pad_y))
             cached = combined
             combobox._list_local = list_rect

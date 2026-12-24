@@ -17,18 +17,19 @@ from easypygamewidgets.assets.epw_types import color
 from easypygamewidgets.assets.events import *
 from easypygamewidgets.assets.theme import _style_dic as sd, _themed
 from easypygamewidgets.masterWidgets import Animatable, Clonable, Deletable, Screenable, Tooltipable, Widget
+from .easing import ease_in_out_sine
 
 if TYPE_CHECKING:
     import easypygamewidgets
 
 pygame.init()
 
-TO_UPDATE = [f"_{attr}" for attr in [
+_TO_UPDATE = [f"_{attr}" for attr in [
     "pressed", "state", "is_hovered", "text", "copy_icon", "font", "alignment", "alignment_spacing", "line_spacing", "hide_text",
     "hide_background", "hide_border", "width", "height", "auto_size", "min_width", "max_width", "min_height",
     "max_height", "border_thickness", "top_left_corner_radius", "top_right_corner_radius", "bottom_left_corner_radius",
     "bottom_right_corner_radius", "focused", "cursor_visible", "cursor_position", "blinking_cursor", "scroll_offset",
-    "selected_text", "hide_selection", "show", "placeholder_text", "blinking_speed", "show_copy_icon",
+    "selected_text", "hide_selection", "show", "placeholder_text", "blinking_speed", "show_copy_icon", "copy_icon_alpha",
 
     "active_hover_background_color", "active_hover_border_color", "active_hover_text_color",
     "active_pressed_background_color", "active_pressed_border_color", "active_pressed_text_color",
@@ -39,6 +40,9 @@ TO_UPDATE = [f"_{attr}" for attr in [
     "active_unpressed_copy_highlight_color", "active_hover_copy_highlight_color", "active_pressed_copy_highlight_color"
 ]]
 
+_COPY_ICON_ANIMATION_STYLES = ("fade", "pop", "slide", "unfold", "expand")
+_COPY_ICON_ANIMATION_DEFAULTS: dict[str, Any] = {"duration": .2, "easing": ease_in_out_sine, "style": "fade"}
+
 
 class Entry(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable):
     """Initializes an entry widget for pygame."""
@@ -47,6 +51,7 @@ class Entry(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable):
     def __init__(self, screen: easypygamewidgets.Screen | None = None, auto_size: bool = True, width: int = 180,
                  height: int = 80, placeholder_text: str = "",
                  text: str = "", character_limit: int | None = sd["character_limit"], read_only: bool = False, copy_icon: str | os.PathLike | pygame.Surface = sd["copy_icon"],
+                 copy_icon_animation: dict[str, Any] = sd["copy_icon_animation"],
                  show: str | None = None, state: str | None = None,
                  active_unpressed_text_color: color = sd["active_unpressed_text_color"],
                  disabled_unpressed_text_color: color = sd["disabled_unpressed_text_color"],
@@ -105,6 +110,8 @@ class Entry(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable):
             character_limit: Maximum number of characters allowed. None means no limit.
             read_only: If this is enabled, the user can select text and copy it but can't type anything. example use case: codeblocks, id/seed copying (Default: False)
             copy_icon: The icon path or a surface that should be used for the copy icon when 'read_only' is active.
+            copy_icon_animation (dict[str, Any]): Animation of the copy icon when 'read_only' is active. Keys: 'duration', 'easing' and 'style' (styles: 'fade', 'pop', 'slide',
+                'unfold' and 'expand')
             show: If given, each character is masked and displayed as this character (e.g. for password fields).
             state: Initial state, 'enabled' or 'disabled'. (Default: 'enabled')
             active_unpressed_text_color: RGBA text color while enabled, not pressed, not hovered.
@@ -213,6 +220,19 @@ class Entry(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable):
             raise ValueError(f"'copy_icon' does not match any required type.\ngot: {type(copy_icon)}\nexpected any of: pygame.Surface, str, os.PathLike")
         if isinstance(copy_icon, (str, os.PathLike)) and not os.path.exists(copy_icon): raise FileNotFoundError("'copy_icon' does not refer to a valid path")
         self._copy_icon = copy_icon if isinstance(copy_icon, pygame.Surface) else pygame.image.load(copy_icon).convert_alpha()
+        self._copy_icon_alpha = 0
+        copy_icon_animation_options = {**_COPY_ICON_ANIMATION_DEFAULTS, **(copy_icon_animation or {})}
+        unknown = set(copy_icon_animation_options)-set(_COPY_ICON_ANIMATION_DEFAULTS)
+        if unknown: raise ValueError(f"got unknown copy_icon_animation keys {unknown}\nexpected: {_COPY_ICON_ANIMATION_DEFAULTS}")
+        if copy_icon_animation_options["duration"] <= 0:
+            raise ValueError(f"got {copy_icon_animation_options["duration"]} for copy_icon_animation['duration']\nexpected a positive number of seconds")
+        if not callable(copy_icon_animation_options["easing"]):
+            raise ValueError(f"got {copy_icon_animation_options["easing"]} for copy_icon_animation['easing']\nexpected a function that takes a float from 0 to 1")
+        if copy_icon_animation_options["style"] not in _COPY_ICON_ANIMATION_STYLES:
+            raise ValueError(f"got {copy_icon_animation_options['style']} for copy_icon_animation['style']\nexpected one of: {_COPY_ICON_ANIMATION_STYLES}")
+        self._copy_icon_animation_style = copy_icon_animation_options["style"]
+        self._copy_icon_animation_duration = copy_icon_animation_options["duration"]
+        self._copy_icon_animation_easing = copy_icon_animation_options["easing"]
         self._show = show
         self._active_unpressed_text_color = misc._normalize_color(active_unpressed_text_color)
         self._disabled_unpressed_text_color = misc._normalize_color(disabled_unpressed_text_color)
@@ -901,7 +921,17 @@ class Entry(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable):
 
     @show_copy_icon.setter
     def show_copy_icon(self, value):
+        if value==self._show_copy_icon: return
         self._show_copy_icon = value
+        self.animate(copy_icon_alpha=255 if value else 0, duration=self._copy_icon_animation_duration, easing=self._copy_icon_animation_easing or ease_in_out_sine)
+
+    @property
+    def copy_icon_alpha(self):
+        return self._copy_icon_alpha
+
+    @copy_icon_alpha.setter
+    def copy_icon_alpha(self, value):
+        self._copy_icon_alpha = max(min(value, 255), 0)
 
     @property
     def copy_button_rect(self):
@@ -1243,7 +1273,7 @@ class Entry(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable):
                 self._height = required_height
                 self._needs_redraw = True
 
-        current_visual_state = misc._get_vars(self, TO_UPDATE)
+        current_visual_state = misc._get_vars(self, _TO_UPDATE)
         if self._needs_redraw or self._last_visual_state!=current_visual_state:
             temp_center = self._rect.center
             self._rect.size = (self._width, self._height)
@@ -1568,7 +1598,7 @@ def _render_entry_surface(entry: Entry, is_hovering: bool) -> None:
                     cursor_rect = cursor_surf.get_rect(center=(line_x, text_rect.centery))
                     cached.blit(cursor_surf, cursor_rect)
         entry.local_text_x = text_rect.x
-    if entry.read_only and entry.show_copy_icon and entry.state=="enabled":
+    if entry.read_only and entry.copy_icon_alpha > 0 and entry.state=="enabled":
         raw_width, raw_height = entry._copy_icon.get_size()
         scale_factor = min(base_width/raw_width, base_height/raw_height)/2
         copy_icon = pygame.transform.scale(entry._copy_icon, (max(1, int(raw_width*scale_factor)), max(1, int(raw_height*scale_factor))))
@@ -1589,16 +1619,30 @@ def _render_entry_surface(entry: Entry, is_hovering: bool) -> None:
         corner_dx = local_mouse_x-min(max(local_mouse_x, highlight_rect.left+entry._copy_button_radius), highlight_rect.right-entry._copy_button_radius)
         corner_dy = local_mouse_y-min(max(local_mouse_y, highlight_rect.top+entry._copy_button_radius), highlight_rect.bottom-entry._copy_button_radius)
         icon_hovered = is_hovering and highlight_rect.collidepoint(local_mouse_x, local_mouse_y) and corner_dx**2+corner_dy**2 <= entry._copy_button_radius**2
-        highlight_surface = pygame.Surface(highlight_rect.size, pygame.SRCALPHA)
+        alpha = int(entry.copy_icon_alpha)
+        t = alpha/255
+        style = entry._copy_icon_animation_style
+        highlight_scale = t if style=="expand" else 1
+        draw_highlight = pygame.Rect(0, 0, max(1, int(highlight_rect.width*highlight_scale)), max(1, int(highlight_rect.height*highlight_scale)))
+        draw_highlight.center = highlight_rect.center
+        if style=="slide": draw_highlight.x += int((1-t)*highlight_rect.width)
+        highlight_surface = pygame.Surface(draw_highlight.size, pygame.SRCALPHA)
         if icon_hovered and entry._pressed_copy_button: highlight_color = entry.active_pressed_copy_highlight_color
         elif icon_hovered and not entry._pressed_copy_button: highlight_color = entry.active_hover_copy_highlight_color
         else: highlight_color = entry.active_unpressed_copy_highlight_color
-        pygame.draw.rect(highlight_surface, highlight_color, highlight_surface.get_rect(), border_radius=int(corner_radius))
-        cached.blit(highlight_surface, highlight_rect)
-        cached.blit(copy_icon, copy_icon_rect)
+        pygame.draw.rect(highlight_surface, highlight_color, highlight_surface.get_rect(), border_radius=int(corner_radius*highlight_scale))
+        icon = copy_icon
+        if style=="unfold": icon = pygame.transform.scale(icon, (max(1, int(icon.get_width()*t)), icon.get_height()))
+        if style=="pop": icon = pygame.transform.scale(icon, (max(1, int(icon.get_width()*t)), max(1, int(icon.get_height()*t))))
+        icon_rect = icon.get_rect(center=copy_icon_rect.center)
+        if style=="slide": icon_rect.x += int((1-t)*highlight_rect.width)
+        highlight_surface.set_alpha(alpha)
+        icon.set_alpha(alpha)
+        cached.blit(highlight_surface, draw_highlight)
+        cached.blit(icon, icon_rect)
     else: entry._copy_button_rect = None
     cached.set_clip(None)
     entry.original_surface = cached
-    entry._last_visual_state = misc._get_vars(entry, TO_UPDATE)
+    entry._last_visual_state = misc._get_vars(entry, _TO_UPDATE)
     entry._needs_redraw = entry.read_only and entry.show_copy_icon
     entry._needs_transform = True

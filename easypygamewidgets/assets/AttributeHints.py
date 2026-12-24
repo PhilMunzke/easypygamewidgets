@@ -118,6 +118,13 @@ class CheckboxConfig(TypedDict, total=False):
     auto_size: bool
     text: str
     checked: bool
+    indicator_progress: float | int
+    indicator_rotation: int
+    indicator_duration: float | int
+    indicator_easing: Callable
+    indicator_style: str
+    indicator_points: Iterable[float | int]
+    indicator_start: Iterable[float | int]
     active_unpressed_text_color: color
     disabled_unpressed_text_color: color
     active_hover_text_color: color
@@ -133,16 +140,16 @@ class CheckboxConfig(TypedDict, total=False):
     active_hover_border_color: color
     disabled_hover_border_color: color
     active_pressed_border_color: color
-    active_unpressed_mark_color: color
-    disabled_unpressed_mark_color: color
-    active_hover_mark_color: color
-    disabled_hover_mark_color: color
-    active_pressed_mark_color: color
-    active_unpressed_mark_background_color: color
-    disabled_unpressed_mark_background_color: color
-    active_hover_mark_background_color: color
-    disabled_hover_mark_background_color: color
-    active_pressed_mark_background_color: color
+    active_unpressed_indicator_color: color
+    disabled_unpressed_indicator_color: color
+    active_hover_indicator_color: color
+    disabled_hover_indicator_color: color
+    active_pressed_indicator_color: color
+    active_unpressed_indicator_background_color: color
+    disabled_unpressed_indicator_background_color: color
+    active_hover_indicator_background_color: color
+    disabled_hover_indicator_background_color: color
+    active_pressed_indicator_background_color: color
     border_thickness: int
     hide_text: bool
     hide_background: bool
@@ -212,6 +219,10 @@ class ComboboxConfig(TypedDict, total=False):
     dropdown_spacing: int
     dropdown_alignment: str
     dropdown_alignment_spacing: int
+    dropdown_alpha: int
+    dropdown_animation_style: str
+    dropdown_animation_duration: float | int
+    dropdown_animation_easing: Callable
     active_unpressed_text_color: color
     disabled_unpressed_text_color: color
     active_hover_text_color: color
@@ -302,6 +313,7 @@ class ComboboxConfig(TypedDict, total=False):
     cached_surface: pygame.Surface
     local_text_x: int
     dropdown_open: bool
+    dropdown_alpha: int
     dropdown_hovered: bool
     filtering: bool
     highlight: int
@@ -426,6 +438,10 @@ class EntryConfig(TypedDict, total=False):
     character_limit: int | None
     read_only: bool
     copy_icon: pygame.Surface | str | os.PathLike
+    copy_icon_alpha: int
+    copy_icon_animation_style: str
+    copy_icon_animation_duration: float | int
+    copy_icon_animation_easing: Callable
     show: str
     active_unpressed_text_color: color
     disabled_unpressed_text_color: color
@@ -715,6 +731,8 @@ class SliderConfig(TypedDict, total=False):
     start: int | float
     end: int | float
     value: int | float
+    slider_animation_duration: float | int
+    slider_animation_easing: Callable
     top_left_corner_radius: int
     top_right_corner_radius: int
     bottom_left_corner_radius: int

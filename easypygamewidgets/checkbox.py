@@ -6,38 +6,45 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Any, Self, TYPE_CHECKING, Unpack
+from typing import Any, Self, TYPE_CHECKING, Unpack, Iterable
 
 import pygame
 
 from easypygamewidgets import misc
+from easypygamewidgets.animation import Animation
 from easypygamewidgets.assets import AttributeHints
 from easypygamewidgets.assets.epw_types import color
 from easypygamewidgets.assets.events import *
 from easypygamewidgets.assets.theme import _style_dic as sd, _themed
 from easypygamewidgets.masterWidgets import Animatable, Clonable, Deletable, Screenable, Tooltipable, Widget
+from .easing import ease_in_out_sine
 
 if TYPE_CHECKING:
     import easypygamewidgets
 
 pygame.init()
 
-TO_UPDATE = [f"_{attr}" for attr in [
+_TO_UPDATE = [f"_{attr}" for attr in [
     "pressed", "state", "is_hovered", "text", "font", "alignment", "alignment_spacing", "line_spacing", "hide_text",
     "hide_background", "hide_border", "width", "height", "auto_size", "min_width", "max_width", "min_height",
     "max_height", "border_thickness", "top_left_corner_radius", "top_right_corner_radius", "bottom_left_corner_radius",
-    "bottom_right_corner_radius", "checked",
+    "bottom_right_corner_radius", "checked", "indicator_progress", "indicator_style", "indicator_points", "indicator_start", "indicator_rotation",
 
-    "active_hover_background_color", "active_hover_border_color", "active_hover_mark_background_color",
-    "active_hover_mark_color", "active_hover_text_color", "active_pressed_background_color",
-    "active_pressed_border_color", "active_pressed_mark_background_color", "active_pressed_mark_color",
+    "active_hover_background_color", "active_hover_border_color", "active_hover_indicator_background_color",
+    "active_hover_indicator_color", "active_hover_text_color", "active_pressed_background_color",
+    "active_pressed_border_color", "active_pressed_indicator_background_color", "active_pressed_indicator_color",
     "active_pressed_text_color", "active_unpressed_background_color", "active_unpressed_border_color",
-    "active_unpressed_mark_background_color", "active_unpressed_mark_color", "active_unpressed_text_color",
-    "disabled_hover_background_color", "disabled_hover_border_color", "disabled_hover_mark_background_color",
-    "disabled_hover_mark_color", "disabled_hover_text_color", "disabled_unpressed_background_color",
-    "disabled_unpressed_border_color", "disabled_unpressed_mark_background_color", "disabled_unpressed_mark_color",
+    "active_unpressed_indicator_background_color", "active_unpressed_indicator_color", "active_unpressed_text_color",
+    "disabled_hover_background_color", "disabled_hover_border_color", "disabled_hover_indicator_background_color",
+    "disabled_hover_indicator_color", "disabled_hover_text_color", "disabled_unpressed_background_color",
+    "disabled_unpressed_border_color", "disabled_unpressed_indicator_background_color", "disabled_unpressed_indicator_color",
     "disabled_unpressed_text_color"
 ]]
+
+_INDICATOR_ANIMATION_STYLES = ("stroke", "grow", "wipe", "pop", "fade")
+_CHECKBOX_INDICATOR_ANIMATION_DEFAULTS: dict[str, Any] = {
+    "rotation": 0, "duration": .2, "easing": ease_in_out_sine, "indicator_points": ((0.15, 0.5), (0.4, 0.8), (0.85, 0.2)), "style": "stroke", "starting_point": (0, 0)
+}
 
 
 class Checkbox(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable):
@@ -47,6 +54,7 @@ class Checkbox(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable)
     def __init__(self, screen: easypygamewidgets.Screen | None = None, auto_size: bool = True, width: int = 180,
                  height: int = 80,
                  text: str = "easypygamewidgets Checkbox", checked: bool = False,
+                 checkbox_indicator_animation: dict[str, Any] = sd["checkbox_indicator_animation"],
                  state: str | None = None,
                  active_unpressed_text_color: color = sd["active_unpressed_text_color"],
                  disabled_unpressed_text_color: color = sd["disabled_unpressed_text_color"],
@@ -63,16 +71,16 @@ class Checkbox(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable)
                  active_hover_border_color: color = sd["active_hover_border_color"],
                  disabled_hover_border_color: color = sd["disabled_hover_border_color"],
                  active_pressed_border_color: color = sd["active_pressed_border_color"],
-                 active_unpressed_mark_color: color = sd["active_unpressed_mark_color"],
-                 disabled_unpressed_mark_color: color = sd["disabled_unpressed_mark_color"],
-                 active_hover_mark_color: color = sd["active_hover_mark_color"],
-                 disabled_hover_mark_color: color = sd["disabled_hover_mark_color"],
-                 active_pressed_mark_color: color = sd["active_pressed_mark_color"],
-                 active_unpressed_mark_background_color: color = sd["active_unpressed_mark_background_color"],
-                 disabled_unpressed_mark_background_color: color = sd["disabled_unpressed_mark_background_color"],
-                 active_hover_mark_background_color: color = sd["active_hover_mark_background_color"],
-                 disabled_hover_mark_background_color: color = sd["disabled_hover_mark_background_color"],
-                 active_pressed_mark_background_color: color = sd["active_pressed_mark_background_color"],
+                 active_unpressed_indicator_color: color = sd["active_unpressed_indicator_color"],
+                 disabled_unpressed_indicator_color: color = sd["disabled_unpressed_indicator_color"],
+                 active_hover_indicator_color: color = sd["active_hover_indicator_color"],
+                 disabled_hover_indicator_color: color = sd["disabled_hover_indicator_color"],
+                 active_pressed_indicator_color: color = sd["active_pressed_indicator_color"],
+                 active_unpressed_indicator_background_color: color = sd["active_unpressed_indicator_background_color"],
+                 disabled_unpressed_indicator_background_color: color = sd["disabled_unpressed_indicator_background_color"],
+                 active_hover_indicator_background_color: color = sd["active_hover_indicator_background_color"],
+                 disabled_hover_indicator_background_color: color = sd["disabled_hover_indicator_background_color"],
+                 active_pressed_indicator_background_color: color = sd["active_pressed_indicator_background_color"],
                  border_thickness: int = sd["border_thickness"],
                  hide_text: bool = False,
                  hide_background: bool = False,
@@ -103,8 +111,10 @@ class Checkbox(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable)
                 width/height.
             width: Fixed checkbox width in pixels. Ignored if auto_size is True.
             height: Fixed checkbox height in pixels. Ignored if auto_size is True.
-            text: The text displayed next to the checkbox mark.
+            text: The text displayed next to the indicator.
             checked: Initial checked state.
+            checkbox_indicator_animation: Indicator symbol animation. Keys: 'duration', 'easing', 'rotation', 'starting_point', 'indicator_points' and 'style' (styles: 'stroke',
+                'grow', 'wipe', 'pop', 'fade')
             state: Initial state, 'enabled' or 'disabled'. (Default: 'enabled')
             active_unpressed_text_color: RGBA text color while enabled, not pressed, not hovered.
             disabled_unpressed_text_color: RGBA text color while disabled, not hovered.
@@ -121,17 +131,17 @@ class Checkbox(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable)
             active_hover_border_color: RGBA border color while enabled and hovered.
             disabled_hover_border_color: RGBA border color while disabled and hovered.
             active_pressed_border_color: RGBA border color while enabled and pressed.
-            active_unpressed_mark_color: RGBA color of the check mark while enabled, not pressed, not hovered.
-            disabled_unpressed_mark_color: RGBA color of the check mark while disabled, not hovered.
-            active_hover_mark_color: RGBA color of the check mark while enabled and hovered.
-            disabled_hover_mark_color: RGBA color of the check mark while disabled and hovered.
-            active_pressed_mark_color: RGBA color of the check mark while enabled and pressed.
-            active_unpressed_mark_background_color: RGBA background color of the mark box while enabled, not pressed,
+            active_unpressed_indicator_color: RGBA color of the indicator while enabled, not pressed, not hovered.
+            disabled_unpressed_indicator_color: RGBA color of the indicator while disabled, not hovered.
+            active_hover_indicator_color: RGBA color of the indicator while enabled and hovered.
+            disabled_hover_indicator_color: RGBA color of the indicator while disabled and hovered.
+            active_pressed_indicator_color: RGBA color of the indicator while enabled and pressed.
+            active_unpressed_indicator_background_color: RGBA background color of the indicator box while enabled, not pressed,
                 not hovered.
-            disabled_unpressed_mark_background_color: RGBA background color of the mark box while disabled, not hovered.
-            active_hover_mark_background_color: RGBA background color of the mark box while enabled and hovered.
-            disabled_hover_mark_background_color: RGBA background color of the mark box while disabled and hovered.
-            active_pressed_mark_background_color: RGBA background color of the mark box while enabled and pressed.
+            disabled_unpressed_indicator_background_color: RGBA background color of the indicator box while disabled, not hovered.
+            active_hover_indicator_background_color: RGBA background color of the indicator box while enabled and hovered.
+            disabled_hover_indicator_background_color: RGBA background color of the indicator box while disabled and hovered.
+            active_pressed_indicator_background_color: RGBA background color of the indicator box while enabled and pressed.
             border_thickness: Border width in pixels.
             hide_text: If True, text is not rendered.
             hide_background: If True, the background fill is not rendered.
@@ -143,7 +153,7 @@ class Checkbox(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable)
             alignment: Text alignment: 'left', 'right', 'center', or 'stretched'
             check_command: Callback bound to the '<CHECK>' event, triggered when the checkbox becomes checked.
             uncheck_command: Callback bound to the '<UNCHECK>' event, triggered when the checkbox becomes unchecked.
-            alignment_spacing: Horizontal padding reserved around the mark and aligned text.
+            alignment_spacing: Horizontal padding reserved around the indicator and aligned text.
             top_left_corner_radius: Corner radius in pixels for the top-left corner.
             top_right_corner_radius: Corner radius in pixels for the top-right corner.
             bottom_left_corner_radius: Corner radius in pixels for the bottom-left corner.
@@ -205,6 +215,31 @@ class Checkbox(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable)
             self._height = height
         self._text = text
         self._checked = checked
+        self._indicator_progress = 1 if checked else 0
+        checkbox_indicator_animation_options = {**_CHECKBOX_INDICATOR_ANIMATION_DEFAULTS, **(checkbox_indicator_animation or {})}
+        unknown = set(checkbox_indicator_animation_options)-set(_CHECKBOX_INDICATOR_ANIMATION_DEFAULTS)
+        if unknown: raise ValueError(f"got unknown checkbox_indicator_animation keys {sorted(unknown)}\nexpected: {sorted(_CHECKBOX_INDICATOR_ANIMATION_DEFAULTS)}")
+        indicator_rotation = checkbox_indicator_animation_options["rotation"]
+        indicator_duration = checkbox_indicator_animation_options["duration"]
+        indicator_easing = checkbox_indicator_animation_options["easing"]
+        indicator_style = checkbox_indicator_animation_options["style"]
+        indicator_points = checkbox_indicator_animation_options["indicator_points"]
+        indicator_start = checkbox_indicator_animation_options["starting_point"]
+        if indicator_duration <= 0: raise ValueError(f"got {indicator_duration} for checkbox_indicator_animation['duration']\nexpected a positive number of seconds")
+        if not callable(indicator_easing): raise ValueError(
+            f"got {indicator_easing} for checkbox_indicator_animation['easing']\nexpected a function that takes a float from 0 to 1")
+        if indicator_style not in _INDICATOR_ANIMATION_STYLES: raise ValueError(
+            f"got {indicator_style} for checkbox_indicator_animation['style'], expected one of {_INDICATOR_ANIMATION_STYLES}")
+        if not isinstance(indicator_points, Iterable) or len(indicator_points)==0:
+            raise ValueError(f"got {indicator_points} for checkbox_indicator_animation['indicator_points']\nexpected an iterable element width numbers from 0 to 1")
+        if (len(indicator_start)!=2 or not all(0 <= value <= 1 for value in indicator_start)):
+            raise ValueError(f"got {indicator_start} for checkbox_indicator_animation['starting_point']\nexpected: two values from 0 to 1 (x, y)")
+        self._indicator_rotation = float(indicator_rotation)
+        self._indicator_duration = indicator_duration
+        self._indicator_easing = indicator_easing
+        self._indicator_style = indicator_style
+        self._indicator_points = indicator_points
+        self._indicator_start = tuple(indicator_start)
         self._active_unpressed_text_color = misc._normalize_color(active_unpressed_text_color)
         self._disabled_unpressed_text_color = misc._normalize_color(disabled_unpressed_text_color)
         self._active_hover_text_color = misc._normalize_color(active_hover_text_color)
@@ -220,16 +255,16 @@ class Checkbox(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable)
         self._active_hover_border_color = misc._normalize_color(active_hover_border_color)
         self._disabled_hover_border_color = misc._normalize_color(disabled_hover_border_color)
         self._active_pressed_border_color = misc._normalize_color(active_pressed_border_color)
-        self._active_unpressed_mark_color = misc._normalize_color(active_unpressed_mark_color)
-        self._disabled_unpressed_mark_color = misc._normalize_color(disabled_unpressed_mark_color)
-        self._active_hover_mark_color = misc._normalize_color(active_hover_mark_color)
-        self._disabled_hover_mark_color = misc._normalize_color(disabled_hover_mark_color)
-        self._active_pressed_mark_color = misc._normalize_color(active_pressed_mark_color)
-        self._active_unpressed_mark_background_color = misc._normalize_color(active_unpressed_mark_background_color)
-        self._disabled_unpressed_mark_background_color = misc._normalize_color(disabled_unpressed_mark_background_color)
-        self._active_hover_mark_background_color = misc._normalize_color(active_hover_mark_background_color)
-        self._disabled_hover_mark_background_color = misc._normalize_color(disabled_hover_mark_background_color)
-        self._active_pressed_mark_background_color = misc._normalize_color(active_pressed_mark_background_color)
+        self._active_unpressed_indicator_color = misc._normalize_color(active_unpressed_indicator_color)
+        self._disabled_unpressed_indicator_color = misc._normalize_color(disabled_unpressed_indicator_color)
+        self._active_hover_indicator_color = misc._normalize_color(active_hover_indicator_color)
+        self._disabled_hover_indicator_color = misc._normalize_color(disabled_hover_indicator_color)
+        self._active_pressed_indicator_color = misc._normalize_color(active_pressed_indicator_color)
+        self._active_unpressed_indicator_background_color = misc._normalize_color(active_unpressed_indicator_background_color)
+        self._disabled_unpressed_indicator_background_color = misc._normalize_color(disabled_unpressed_indicator_background_color)
+        self._active_hover_indicator_background_color = misc._normalize_color(active_hover_indicator_background_color)
+        self._disabled_hover_indicator_background_color = misc._normalize_color(disabled_hover_indicator_background_color)
+        self._active_pressed_indicator_background_color = misc._normalize_color(active_pressed_indicator_background_color)
         self._border_thickness = border_thickness
         self._hide_text = hide_text
         self._hide_background = hide_background
@@ -316,7 +351,66 @@ class Checkbox(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable)
 
     @checked.setter
     def checked(self, value):
+        if value!=self._checked:
+            misc._animations[:] = [a for a in misc._animations if not (a._target is self and "_indicator_progress" in a._attr)]
+            misc._animations.append(Animation(self, {"_indicator_progress": 1 if value else 0}, duration=self._indicator_duration, easing=self._indicator_easing))
         self._checked = value
+
+    @property
+    def indicator_progress(self):
+        return self._indicator_progress
+
+    @indicator_progress.setter
+    def indicator_progress(self, value):
+        self._indicator_progress = value
+
+    @property
+    def indicator_rotation(self):
+        return self._indicator_rotation
+
+    @indicator_rotation.setter
+    def indicator_rotation(self, value):
+        self._indicator_rotation = value
+
+    @property
+    def indicator_duration(self):
+        return self._indicator_duration
+
+    @indicator_duration.setter
+    def indicator_duration(self, value):
+        self._indicator_duration = value
+
+    @property
+    def indicator_easing(self):
+        return self._indicator_easing
+
+    @indicator_easing.setter
+    def indicator_easing(self, value):
+        self._indicator_easing = value
+
+    @property
+    def indicator_style(self):
+        return self._indicator_style
+
+    @indicator_style.setter
+    def indicator_style(self, value):
+        self._indicator_style = value
+
+    @property
+    def indicator_points(self):
+        return self._indicator_points
+
+    @indicator_points.setter
+    def indicator_points(self, value):
+        self._indicator_points = value
+
+    @property
+    def indicator_start(self):
+        return self._indicator_start
+
+    @indicator_start.setter
+    def indicator_start(self, value):
+        self._indicator_start = value
 
     @property
     def active_unpressed_text_color(self):
@@ -439,84 +533,84 @@ class Checkbox(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable)
         self._active_pressed_border_color = misc._normalize_color(value)
 
     @property
-    def active_unpressed_mark_color(self):
-        return self._active_unpressed_mark_color
+    def active_unpressed_indicator_color(self):
+        return self._active_unpressed_indicator_color
 
-    @active_unpressed_mark_color.setter
-    def active_unpressed_mark_color(self, value):
-        self._active_unpressed_mark_color = misc._normalize_color(value)
-
-    @property
-    def disabled_unpressed_mark_color(self):
-        return self._disabled_unpressed_mark_color
-
-    @disabled_unpressed_mark_color.setter
-    def disabled_unpressed_mark_color(self, value):
-        self._disabled_unpressed_mark_color = misc._normalize_color(value)
+    @active_unpressed_indicator_color.setter
+    def active_unpressed_indicator_color(self, value):
+        self._active_unpressed_indicator_color = misc._normalize_color(value)
 
     @property
-    def active_hover_mark_color(self):
-        return self._active_hover_mark_color
+    def disabled_unpressed_indicator_color(self):
+        return self._disabled_unpressed_indicator_color
 
-    @active_hover_mark_color.setter
-    def active_hover_mark_color(self, value):
-        self._active_hover_mark_color = misc._normalize_color(value)
-
-    @property
-    def disabled_hover_mark_color(self):
-        return self._disabled_hover_mark_color
-
-    @disabled_hover_mark_color.setter
-    def disabled_hover_mark_color(self, value):
-        self._disabled_hover_mark_color = misc._normalize_color(value)
+    @disabled_unpressed_indicator_color.setter
+    def disabled_unpressed_indicator_color(self, value):
+        self._disabled_unpressed_indicator_color = misc._normalize_color(value)
 
     @property
-    def active_pressed_mark_color(self):
-        return self._active_pressed_mark_color
+    def active_hover_indicator_color(self):
+        return self._active_hover_indicator_color
 
-    @active_pressed_mark_color.setter
-    def active_pressed_mark_color(self, value):
-        self._active_pressed_mark_color = misc._normalize_color(value)
-
-    @property
-    def active_unpressed_mark_background_color(self):
-        return self._active_unpressed_mark_background_color
-
-    @active_unpressed_mark_background_color.setter
-    def active_unpressed_mark_background_color(self, value):
-        self._active_unpressed_mark_background_color = misc._normalize_color(value)
+    @active_hover_indicator_color.setter
+    def active_hover_indicator_color(self, value):
+        self._active_hover_indicator_color = misc._normalize_color(value)
 
     @property
-    def disabled_unpressed_mark_background_color(self):
-        return self._disabled_unpressed_mark_background_color
+    def disabled_hover_indicator_color(self):
+        return self._disabled_hover_indicator_color
 
-    @disabled_unpressed_mark_background_color.setter
-    def disabled_unpressed_mark_background_color(self, value):
-        self._disabled_unpressed_mark_background_color = misc._normalize_color(value)
-
-    @property
-    def active_hover_mark_background_color(self):
-        return self._active_hover_mark_background_color
-
-    @active_hover_mark_background_color.setter
-    def active_hover_mark_background_color(self, value):
-        self._active_hover_mark_background_color = misc._normalize_color(value)
+    @disabled_hover_indicator_color.setter
+    def disabled_hover_indicator_color(self, value):
+        self._disabled_hover_indicator_color = misc._normalize_color(value)
 
     @property
-    def disabled_hover_mark_background_color(self):
-        return self._disabled_hover_mark_background_color
+    def active_pressed_indicator_color(self):
+        return self._active_pressed_indicator_color
 
-    @disabled_hover_mark_background_color.setter
-    def disabled_hover_mark_background_color(self, value):
-        self._disabled_hover_mark_background_color = misc._normalize_color(value)
+    @active_pressed_indicator_color.setter
+    def active_pressed_indicator_color(self, value):
+        self._active_pressed_indicator_color = misc._normalize_color(value)
 
     @property
-    def active_pressed_mark_background_color(self):
-        return self._active_pressed_mark_background_color
+    def active_unpressed_indicator_background_color(self):
+        return self._active_unpressed_indicator_background_color
 
-    @active_pressed_mark_background_color.setter
-    def active_pressed_mark_background_color(self, value):
-        self._active_pressed_mark_background_color = misc._normalize_color(value)
+    @active_unpressed_indicator_background_color.setter
+    def active_unpressed_indicator_background_color(self, value):
+        self._active_unpressed_indicator_background_color = misc._normalize_color(value)
+
+    @property
+    def disabled_unpressed_indicator_background_color(self):
+        return self._disabled_unpressed_indicator_background_color
+
+    @disabled_unpressed_indicator_background_color.setter
+    def disabled_unpressed_indicator_background_color(self, value):
+        self._disabled_unpressed_indicator_background_color = misc._normalize_color(value)
+
+    @property
+    def active_hover_indicator_background_color(self):
+        return self._active_hover_indicator_background_color
+
+    @active_hover_indicator_background_color.setter
+    def active_hover_indicator_background_color(self, value):
+        self._active_hover_indicator_background_color = misc._normalize_color(value)
+
+    @property
+    def disabled_hover_indicator_background_color(self):
+        return self._disabled_hover_indicator_background_color
+
+    @disabled_hover_indicator_background_color.setter
+    def disabled_hover_indicator_background_color(self, value):
+        self._disabled_hover_indicator_background_color = misc._normalize_color(value)
+
+    @property
+    def active_pressed_indicator_background_color(self):
+        return self._active_pressed_indicator_background_color
+
+    @active_pressed_indicator_background_color.setter
+    def active_pressed_indicator_background_color(self, value):
+        self._active_pressed_indicator_background_color = misc._normalize_color(value)
 
     @property
     def border_thickness(self):
@@ -933,7 +1027,7 @@ class Checkbox(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable)
         if not self._alive or not self._visible: return
         mouse_pos = pygame.mouse.get_pos()
         is_hovering = misc._is_point_over_widget(self, mouse_pos)
-        current_visual_state = misc._get_vars(self, TO_UPDATE)
+        current_visual_state = misc._get_vars(self, _TO_UPDATE)
         if self._needs_redraw or self._last_visual_state!=current_visual_state:
             _render_checkbox_surface(self, is_hovering)
 
@@ -1003,7 +1097,7 @@ class Checkbox(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable)
                     self.trigger_event(RELEASE)
                     self._pressed = False
                     if is_inside:
-                        self._checked = not self._checked
+                        self.checked = not self._checked
                         if self._checked:
                             self.trigger_event(CHECK)
                         else:
@@ -1023,33 +1117,33 @@ def _render_checkbox_surface(checkbox: Checkbox, is_hovering: bool) -> None:
             text_color = checkbox.active_pressed_text_color
             bg_color = checkbox.active_pressed_background_color
             brd_color = checkbox.active_pressed_border_color
-            mark_color = checkbox.active_pressed_mark_color
-            mark_bg_color = checkbox.active_pressed_mark_background_color
+            indicator_color = checkbox.active_pressed_indicator_color
+            indicator_bg_color = checkbox.active_pressed_indicator_background_color
         elif is_hovering:
             text_color = checkbox.active_hover_text_color
             bg_color = checkbox.active_hover_background_color
             brd_color = checkbox.active_hover_border_color
-            mark_color = checkbox.active_hover_mark_color
-            mark_bg_color = checkbox.active_hover_mark_background_color
+            indicator_color = checkbox.active_hover_indicator_color
+            indicator_bg_color = checkbox.active_hover_indicator_background_color
         else:
             text_color = checkbox.active_unpressed_text_color
             bg_color = checkbox.active_unpressed_background_color
             brd_color = checkbox.active_unpressed_border_color
-            mark_color = checkbox.active_unpressed_mark_color
-            mark_bg_color = checkbox.active_unpressed_mark_background_color
+            indicator_color = checkbox.active_unpressed_indicator_color
+            indicator_bg_color = checkbox.active_unpressed_indicator_background_color
     else:
         if is_hovering:
             text_color = checkbox.disabled_hover_text_color
             bg_color = checkbox.disabled_hover_background_color
             brd_color = checkbox.disabled_hover_border_color
-            mark_color = checkbox.disabled_hover_mark_color
-            mark_bg_color = checkbox.disabled_hover_mark_background_color
+            indicator_color = checkbox.disabled_hover_indicator_color
+            indicator_bg_color = checkbox.disabled_hover_indicator_background_color
         else:
             text_color = checkbox.disabled_unpressed_text_color
             bg_color = checkbox.disabled_unpressed_background_color
             brd_color = checkbox.disabled_unpressed_border_color
-            mark_color = checkbox.disabled_unpressed_mark_color
-            mark_bg_color = checkbox.disabled_unpressed_mark_background_color
+            indicator_color = checkbox.disabled_unpressed_indicator_color
+            indicator_bg_color = checkbox.disabled_unpressed_indicator_background_color
 
     base_width = checkbox._width
     base_height = checkbox._height
@@ -1076,20 +1170,15 @@ def _render_checkbox_surface(checkbox: Checkbox, is_hovering: bool) -> None:
     icon_width = checkbox.font.get_height()
     icon_left = local_rect.left+checkbox.alignment_spacing//2
     icon_top = local_rect.centery-icon_width//2
-    mark_rect = pygame.Rect(icon_left, icon_top, icon_width, icon_width)
-    mark_box_radius = max(2, icon_width//6)
-    pygame.draw.rect(cached, mark_bg_color, mark_rect, border_radius=mark_box_radius)
-    mark_thickness = max(2, icon_width//8)
+    indicator_rect = pygame.Rect(icon_left, icon_top, icon_width, icon_width)
+    indicator_box_radius = max(2, icon_width//6)
+    pygame.draw.rect(cached, indicator_bg_color, indicator_rect, border_radius=indicator_box_radius)
+    indicator_thickness = max(2, icon_width//8)
     inset = max(3, icon_width//5)
-    if checkbox.checked:
-        pygame.draw.line(
-            cached, mark_color, (mark_rect.left+inset, mark_rect.top+inset),
-            (mark_rect.right-inset, mark_rect.bottom-inset), mark_thickness
-        )
-        pygame.draw.line(
-            cached, mark_color, (mark_rect.right-inset, mark_rect.top+inset),
-            (mark_rect.left+inset, mark_rect.bottom-inset), mark_thickness
-        )
+    if checkbox._indicator_progress > 0:
+        cached.blit(
+            _render_checkbox_indicator(icon_width, inset, indicator_thickness, indicator_color, checkbox._indicator_progress, checkbox._indicator_style, checkbox._indicator_start,
+                                       checkbox._indicator_rotation, checkbox._indicator_points), indicator_rect)
     text_area_left = icon_left+icon_width+icon_gap
 
     if not checkbox.hide_text:
@@ -1140,6 +1229,87 @@ def _render_checkbox_surface(checkbox: Checkbox, is_hovering: bool) -> None:
                     cached.blit(text_surf, text_surf.get_rect(centerx=text_center_x, top=surf_top))
     checkbox.original_surface = cached
     checkbox.cached_surface = cached
-    checkbox._last_visual_state = misc._get_vars(checkbox, TO_UPDATE)
+    checkbox._last_visual_state = misc._get_vars(checkbox, _TO_UPDATE)
     checkbox._needs_redraw = False
     checkbox._needs_transform = True
+
+
+def _draw_line(surface: pygame.Surface, color: color, a: pygame.Vector2, b: pygame.Vector2, radius: float | int) -> None:
+    """
+    Internally used to draw one thick line with round ends for the indicator.
+
+    Args:
+        surface (pygame.Surface): the surface to draw on
+        color (color): RGBA color of the line
+        a (pygame.Vector2): start of the line
+        b (pygame.Vector2): end of the line
+        radius (float): half the stroke width
+    """
+    if a==b: return
+    normal = (b-a).normalize().rotate(90)*radius
+    pygame.draw.polygon(surface, color, [a+normal, b+normal, b-normal, a-normal])
+    pygame.draw.circle(surface, color, a, radius)
+    pygame.draw.circle(surface, color, b, radius)
+
+
+def _render_checkbox_indicator(size: int, inset: int, thickness: int, indicator_color: color, progress: float | int, style: str, start: tuple[float | int, float | int],
+                               rotation: float | int, indicator_points: tuple[float | int]) -> pygame.Surface:
+    """
+    Internally used to render the checkbox indicator with smooth edges and round ends.
+
+    Args:
+        size (int): width and height of the indicator box
+        inset (int): distance between the box edge and the ends of the indicator
+        thickness (int): stroke width
+        indicator_color (color): RGBA color of the indicator
+        progress (float | int): how much of the indicator is drawn
+        style (str): one of _INDICATOR_STYLES
+        start (tuple[float | int, float | int]): (x, y) from 0 to 1 within the box where the drawing starts
+        rotation (float | int): degrees to rotate the finished indicator counter-clockwise
+        indicator_points (tuple[float | int]): all points that resemble the indicator symbol
+
+    Returns:
+        pygame.Surface: the indicator surface
+    """
+    out = pygame.Surface((size, size), pygame.SRCALPHA)
+    if progress <= 0: return out
+    factor = 4
+    big = size*factor
+    span = big-2*inset*factor
+    radius = max(thickness, size*0.14)*factor/2
+    origin = pygame.Vector2(start[0]*big, start[1]*big)
+    path = [pygame.Vector2(inset*factor+x*span, inset*factor+y*span) for x, y in indicator_points]
+    if (origin-path[-1]).length() < (origin-path[0]).length(): path.reverse()
+    total = sum((b-a).length() for a, b in zip(path, path[1:]))
+    points = path
+    line_radius = radius
+    if style=="stroke":
+        remaining = total*min(1, progress)
+        points = [path[0]]
+        for a, b in zip(path, path[1:]):
+            if remaining <= 0: break
+            segment = (b-a).length()
+            if remaining >= segment:
+                points.append(b)
+                remaining -= segment
+            else:
+                points.append(a.lerp(b, remaining/segment))
+                break
+    elif style=="grow":
+        eased = 1-(1-min(1, progress))**3
+        line_radius = max(0.5, radius*eased)
+    surface = pygame.Surface((big, big), pygame.SRCALPHA)
+    for a, b in zip(points, points[1:]):
+        _draw_line(surface, indicator_color, a, b, line_radius)
+    if style=="wipe":
+        visible = int(big*min(1, progress))
+        surface.fill((0, 0, 0, 0), pygame.Rect(visible, 0, big-visible, big))
+    small = pygame.transform.smoothscale(surface, (size, size))
+    if style=="fade": small.set_alpha(round(255*min(1, progress)))
+    scale = progress if style=="pop" else 1
+    if scale!=1 or rotation: small = pygame.transform.rotozoom(small, rotation, scale)
+    centre = pygame.Vector2(size/2, size/2)
+    pivot = pygame.Vector2(start[0]*size, start[1]*size)
+    target = pivot+(centre-pivot)*scale if style=="pop" else centre
+    out.blit(small, small.get_rect(center=(round(target.x), round(target.y))))
+    return out

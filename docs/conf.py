@@ -13,7 +13,7 @@ extensions = [
     "sphinx_design",
     "notfound.extension"
 ]
-release = "26.56"
+release = "26.57"
 html_theme = "furo"
 html_title = "EasyPygameWidgets"
 autodoc_class_signature = "separated"
