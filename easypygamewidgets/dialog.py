@@ -16,6 +16,7 @@ from easypygamewidgets.assets.epw_types import color
 from easypygamewidgets.assets.events import *
 from easypygamewidgets.assets.theme import _style_dic as sd, _themed
 from easypygamewidgets.masterWidgets import Animatable, Deletable, Screenable, Widget
+from easypygamewidgets.text_renderer import _create_text_surface
 
 if TYPE_CHECKING:
     import easypygamewidgets
@@ -88,9 +89,9 @@ class Dialog(Widget, Screenable, Deletable, Animatable):
                  active_hover_cursor: pygame.Cursor | int | None = sd["active_hover_cursor"],
                  disabled_hover_cursor: pygame.Cursor | int | None = sd["disabled_hover_cursor"],
                  active_pressed_cursor: pygame.Cursor | int | None = sd["active_pressed_cursor"],
-                 title_font: pygame.font.Font | pygame.font.SysFont = sd["font"],
+                 title_font: pygame.font.Font | pygame.font.SysFont = sd["title_font"],
                  title_alignment: str = "center", title_alignment_spacing: int = sd["title_alignment_spacing"],
-                 description_font: pygame.font.Font | pygame.font.SysFont = sd["font"],
+                 description_font: pygame.font.Font | pygame.font.SysFont = sd["description_font"],
                  description_alignment: str = "center",
                  description_alignment_spacing: int = sd["description_alignment_spacing"],
                  top_left_corner_radius: int = sd["top_left_corner_radius"],
@@ -1135,44 +1136,6 @@ def _safe_set_linesize(dialog: Dialog) -> None:
     dialog.description_font.set_linesize(dialog.description_line_spacing)
 
 
-def _render_text_block(surface: pygame.Surface, text: str, font_obj: pygame.font.Font | pygame.font.SysFont,
-                       color: tuple[int, int, int, int], alignment: str, alignment_spacing: int,
-                       line_spacing: int, block_rect: pygame.Rect) -> None:
-    """
-    Internally used to draw a block of (possibly multi-line) text centered vertically
-    within a rect.
-
-    Args:
-        surface (pygame.Surface): The surface to draw the text on.
-        text (str): The text to draw. Supports multi-line text via '\\n'.
-        font_obj (pygame.font.Font | pygame.font.SysFont): The font used to render the text.
-        color (tuple[int, int, int, int]): The RGBA text color.
-        alignment (str): Text alignment: 'left', 'right', or 'center'.
-        alignment_spacing (int): Horizontal padding reserved around the aligned text.
-        line_spacing (int): Line height in pixels for multi-line text.
-        block_rect (pygame.Rect): The rect the text block is centered within.
-    """
-    lines = text.split("\n")
-    font_line_h = font_obj.get_height()
-    effective_line_h = max(font_line_h, line_spacing)
-    total_text_h = (len(lines)-1)*effective_line_h+font_line_h
-    block_top = block_rect.centery-total_text_h//2
-    for i, line in enumerate(lines):
-        text_surf = font_obj.render(line, True, color)
-        text_surf.set_alpha(color[3])
-        line_top = block_top+i*effective_line_h
-        line_top = max(block_rect.top, min(block_rect.bottom-text_surf.get_height(), line_top))
-        if alignment=="left":
-            surface.blit(text_surf, (block_rect.left+alignment_spacing//2, line_top))
-        elif alignment=="right":
-            surface.blit(
-                text_surf,
-                (block_rect.right-alignment_spacing//2-text_surf.get_width(), line_top)
-            )
-        else:
-            surface.blit(text_surf, text_surf.get_rect(centerx=block_rect.centerx, top=line_top))
-
-
 def _render_dialog_surface(dialog: Dialog, is_hovering: bool) -> None:
     """
     Internally used to draw the dialog surface once and cache it.
@@ -1259,14 +1222,12 @@ def _render_dialog_surface(dialog: Dialog, is_hovering: bool) -> None:
     desc_top = content_top+total_title_h+gap
     desc_rect = pygame.Rect(local_rect.left, desc_top, local_rect.width, total_desc_h)
     if not dialog.hide_text:
-        _render_text_block(
-            cached, dialog.title, title_font, title_color, dialog.title_alignment,
-            dialog.title_alignment_spacing, dialog.title_line_spacing, title_rect
-        )
-        _render_text_block(
-            cached, dialog.description, desc_font, desc_color, dialog.description_alignment,
-            dialog.description_alignment_spacing, dialog.description_line_spacing, desc_rect
-        )
+        title_surf = _create_text_surface(dialog.title, title_font, title_color, alignment=dialog.title_alignment, alignment_spacing=dialog.title_alignment_spacing,
+                                          size=(title_rect.width, title_rect.height))
+        cached.blit(title_surf, title_rect.topleft)
+        desc_surf = _create_text_surface(dialog.description, desc_font, desc_color, alignment=dialog.description_alignment,
+                                         alignment_spacing=dialog.description_alignment_spacing, size=(desc_rect.width, desc_rect.height))
+        cached.blit(desc_surf, desc_rect.topleft)
     if dialog.widgets:
         row_top = desc_top+total_desc_h+gap
         divider_y = row_top-gap//2

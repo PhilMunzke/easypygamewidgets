@@ -12,10 +12,7 @@ clock = pygame.time.Clock()
 epw.link_pygame_window(window)
 
 label1 = epw.Label(text="Hello World").place(0, 10)
-label2 = epw.Label(
-    text="You can\ndrag me!", dragable=True, font=epw.SysFont(font="Calibri", font_size=70),
-    anchor_x="center", anchor_y="center"
-).place(50, 50, mode="%")
+label2 = epw.Label(text="You can\ndrag me!", dragable=True, font=epw.SysFont(font_name="Calibri", font_size=70), anchor_x="center", anchor_y="center").place(50, 50, mode="%")
 
 
 def draw():

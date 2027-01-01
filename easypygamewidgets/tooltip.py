@@ -17,6 +17,7 @@ from easypygamewidgets.assets import AttributeHints
 from easypygamewidgets.assets.events import *
 from easypygamewidgets.assets.theme import _style_dic as sd, _themed
 from easypygamewidgets.masterWidgets import Animatable, Clonable, Deletable, Tooltipable, Widget
+from easypygamewidgets.text_renderer import _create_text_surface
 
 if TYPE_CHECKING:
     import easypygamewidgets
@@ -1046,56 +1047,10 @@ def _render_tooltip_surface(tooltip: Tooltip, is_hovering: bool) -> None:
         tmp.set_alpha(brd_color[3])
         cached.blit(tmp, local_rect)
     if not tooltip.hide_text:
-        ascent = tooltip.font.get_ascent()
-        descent = abs(tooltip.font.get_descent())
-        optical_centre_offset = ascent-(ascent-descent)//2
-        font_line_h = tooltip.font.get_height()
-        effective_line_h = int(max(font_line_h, tooltip.line_spacing))
-        if tooltip.alignment=="stretched" and len(tooltip.text) > 1 and not tooltip.auto_size:
-            total_char_width = sum(tooltip.font.render(char, True, text_color).get_width() for char in tooltip.text)
-            available_width = text_area_width-(tooltip.alignment_spacing*2)
-            if available_width > total_char_width:
-                spacing = (available_width-total_char_width)/(len(tooltip.text)-1)
-                current_x = text_area_left+tooltip.alignment_spacing
-                char_y = local_rect.centery-optical_centre_offset+ascent
-                for char in tooltip.text:
-                    char_surf = tooltip.font.render(char, True, text_color)
-                    char_surf.set_alpha(text_color[3])
-                    surf_top = char_y-tooltip.font.get_ascent()
-                    surf_top = max(local_rect.top, min(local_rect.bottom-char_surf.get_height(), surf_top))
-                    cached.blit(char_surf, (current_x, surf_top))
-                    current_x += char_surf.get_width()+spacing
-            else:
-                text_surf = tooltip.font.render(tooltip.text, True, text_color)
-                text_surf.set_alpha(text_color[3])
-                surf_top = local_rect.centery-optical_centre_offset
-                surf_top = max(local_rect.top, min(local_rect.bottom-text_surf.get_height(), surf_top))
-                cached.blit(
-                    text_surf,
-                    text_surf.get_rect(
-                        centerx=text_area_left+text_area_width//2, top=surf_top
-                    )
-                )
-        else:
-            lines = tooltip.text.split("\n")
-            total_text_height = (len(lines)-1)*effective_line_h+font_line_h
-            block_top = local_rect.centery-total_text_height//2
-            for i, line in enumerate(lines):
-                text_surf = tooltip.font.render(line, True, text_color)
-                text_surf.set_alpha(text_color[3])
-                surf_top = block_top+i*effective_line_h
-                surf_top = max(local_rect.top, min(local_rect.bottom-text_surf.get_height(), surf_top))
-                if tooltip.alignment=="left":
-                    cached.blit(text_surf, (text_area_left+tooltip.alignment_spacing, surf_top))
-                elif tooltip.alignment=="right":
-                    cached.blit(
-                        text_surf,
-                        (local_rect.right-tooltip.alignment_spacing-text_surf.get_width(), surf_top)
-                    )
-                else:
-                    cached.blit(
-                        text_surf, text_surf.get_rect(centerx=text_area_left+(text_area_width//2), top=surf_top)
-                    )
+        text_alignment = "center" if tooltip.alignment=="stretched" and (tooltip.auto_size or "\n" in tooltip.text) else tooltip.alignment
+        text_surf = _create_text_surface(tooltip.text, tooltip.font, text_color, alignment=text_alignment, alignment_spacing=tooltip.alignment_spacing,
+                                         size=(max(0, text_area_width), local_rect.height))
+        cached.blit(text_surf, (text_area_left, local_rect.top))
     tooltip.original_surface = cached
     tooltip.cached_surface = cached
     tooltip._last_visual_state = misc._get_vars(tooltip, _TO_UPDATE)

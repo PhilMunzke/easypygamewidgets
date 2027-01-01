@@ -17,6 +17,7 @@ from easypygamewidgets.assets.epw_types import color
 from easypygamewidgets.assets.events import *
 from easypygamewidgets.assets.theme import _style_dic as sd, _themed
 from easypygamewidgets.masterWidgets import Animatable, Clonable, Deletable, Screenable, Tooltipable, Widget
+from easypygamewidgets.text_renderer import _create_text_surface
 from .easing import ease_in_out_sine
 
 if TYPE_CHECKING:
@@ -1182,51 +1183,10 @@ def _render_checkbox_surface(checkbox: Checkbox, is_hovering: bool) -> None:
     text_area_left = icon_left+icon_width+icon_gap
 
     if not checkbox.hide_text:
-        ascent = checkbox.font.get_ascent()
-        descent = abs(checkbox.font.get_descent())
-        optical_centre_offset = ascent-(ascent-descent)//2
-        font_line_h = checkbox.font.get_height()
-        effective_line_h = max(font_line_h, checkbox.line_spacing)
-        if checkbox.alignment=="stretched" and len(checkbox.text) > 1 and not checkbox.auto_size:
-            total_char_width = sum(checkbox.font.render(char, True, text_color).get_width() for char in checkbox.text)
-            available_width = local_rect.width-checkbox.alignment_spacing-icon_width-icon_gap
-            if available_width > total_char_width:
-                spacing = (available_width-total_char_width)/(len(checkbox.text)-1)
-                current_x = text_area_left
-                char_y = local_rect.centery-optical_centre_offset+ascent
-                for char in checkbox.text:
-                    char_surf = checkbox.font.render(char, True, text_color)
-                    char_surf.set_alpha(text_color[3])
-                    surf_top = char_y-checkbox.font.get_ascent()
-                    surf_top = max(local_rect.top, min(local_rect.bottom-char_surf.get_height(), surf_top))
-                    cached.blit(char_surf, (current_x, surf_top))
-                    current_x += char_surf.get_width()+spacing
-            else:
-                text_surf = checkbox.font.render(checkbox.text, True, text_color)
-                text_surf.set_alpha(text_color[3])
-                surf_top = local_rect.centery-optical_centre_offset
-                surf_top = max(local_rect.top, min(local_rect.bottom-text_surf.get_height(), surf_top))
-                text_center_x = text_area_left+(local_rect.right-text_area_left)//2
-                cached.blit(text_surf, text_surf.get_rect(centerx=text_center_x, top=surf_top))
-        else:
-            lines = checkbox.text.split("\n")
-            total_text_height = (len(lines)-1)*effective_line_h+font_line_h
-            block_top = local_rect.centery-total_text_height//2
-            for i, line in enumerate(lines):
-                text_surf = checkbox.font.render(line, True, text_color)
-                text_surf.set_alpha(text_color[3])
-                surf_top = block_top+i*effective_line_h
-                surf_top = max(local_rect.top, min(local_rect.bottom-text_surf.get_height(), surf_top))
-                if checkbox.alignment=="left":
-                    cached.blit(text_surf, (text_area_left, surf_top))
-                elif checkbox.alignment=="right":
-                    cached.blit(
-                        text_surf,
-                        (local_rect.right-checkbox.alignment_spacing//2-text_surf.get_width(), surf_top)
-                    )
-                else:
-                    text_center_x = text_area_left+(local_rect.right-text_area_left)//2
-                    cached.blit(text_surf, text_surf.get_rect(centerx=text_center_x, top=surf_top))
+        text_area_width = max(0, local_rect.right-text_area_left)
+        text_surf = _create_text_surface(checkbox.text, checkbox.font, text_color, alignment=checkbox.alignment, alignment_spacing=checkbox.alignment_spacing,
+                                         size=(text_area_width, local_rect.height))
+        cached.blit(text_surf, (text_area_left, local_rect.top))
     checkbox.original_surface = cached
     checkbox.cached_surface = cached
     checkbox._last_visual_state = misc._get_vars(checkbox, _TO_UPDATE)

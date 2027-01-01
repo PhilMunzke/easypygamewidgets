@@ -13,16 +13,18 @@ import pygame
 
 pygame.init()
 
-pack_font_path = pathlib.Path(__file__).resolve().parent/"assets"/"fonts"
-default_font_path = os.path.join(pack_font_path/"roboto-mono"/"RobotoMono-Regular.ttf")
-default_emoji_font_path = os.path.join(pack_font_path/"emoji"/"NotoEmoji-Regular.ttf")
+_pack_font_path = pathlib.Path(__file__).resolve().parent/"assets"/"fonts"
+
+default_font_path = os.path.join(_pack_font_path/"RobotoMono-Regular"/"RobotoMono-Regular.ttf")
+default_emoji_font_path = os.path.join(_pack_font_path/"NotoEmoji-Regular"/"NotoEmoji-Regular.ttf")
+default_dseg_font_path = os.path.join(_pack_font_path/"DSEG7Classic-Regular"/"DSEG7Classic-Regular.ttf")
 
 
 class Font:
     """A pygame font wrapper."""
 
-    def __init__(self, font_path: str | os.PathLike = default_font_path, font_size: int = 26,
-                 line_spacing: int | None = None, bold: bool = False, italic: bool = False, data: Any = None) -> None:
+    def __init__(self, font_path: str | os.PathLike = default_font_path, font_size: int = 26, line_spacing: int | None = None, bold: bool = False, italic: bool = False,
+                 data: Any = None) -> None:
         """
         Initializes a font.
 
@@ -41,43 +43,39 @@ class Font:
         else: self.font.set_linesize(font_size+4)
         self.data = data
 
-    def __getattr__(self, attr):
-        return getattr(self.font, attr)
+    def __getattr__(self, attr): return getattr(self.font, attr)
 
-    def __deepcopy__(self, memo):
-        return self
+    def __deepcopy__(self, memo): return self
 
 
 class SysFont:
     """A pygame system font wrapper."""
 
-    def __init__(self, font: str = "Arial", font_size: int = 26, line_spacing: int | None = None, bold: bool = False,
-                 italic: bool = False, data: Any = None) -> None:
+    def __init__(self, font_name: str = "Arial", font_size: int = 26, line_spacing: int | None = None, bold: bool = False, italic: bool = False, data: Any = None) -> None:
         """
         Initializes a font.
 
         Args:
-            font (str, optional): the name of the font (default: Arial)
+            font_name (str, optional): the name of the font (default: Arial)
             font_size (int, optional): the font size in pixels (default: 26)
             line_spacing (int|None, optional): the line spacing in pixels (default: font_size+4)
             bold (bool, optional): whether the font is bold or not
             italic (bool, optional): whether the font is italic or not
             data (any, optional): Arbitrary user data attached to the font.
         """
-        self.font = pygame.font.SysFont(font, font_size)
+        self.font = pygame.font.SysFont(font_name, font_size)
         self.font.set_bold(bold)
         self.font.set_italic(italic)
         if line_spacing: self.font.set_linesize(line_spacing)
         else: self.font.set_linesize(font_size+4)
         self.data = data
 
-    def __getattr__(self, attr):
-        return getattr(self.font, attr)
+    def __getattr__(self, attr): return getattr(self.font, attr)
 
-    def __deepcopy__(self, memo):
-        return self
+    def __deepcopy__(self, memo): return self
 
 
 default_font = Font()
 tooltip_font = Font(font_size=16)
 emoji_font = Font(default_emoji_font_path)
+timekeeper_font = Font(default_dseg_font_path)

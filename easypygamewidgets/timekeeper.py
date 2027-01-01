@@ -17,18 +17,20 @@ from easypygamewidgets.assets.epw_types import color
 from easypygamewidgets.assets.events import *
 from easypygamewidgets.assets.theme import _style_dic as sd, _themed
 from easypygamewidgets.masterWidgets import Animatable, Clonable, Deletable, Screenable, Tooltipable, Widget
+from easypygamewidgets.text_renderer import _create_text_surface, _draw_text_transition
+from .easing import ease_in_out_sine
 
 if TYPE_CHECKING:
     import easypygamewidgets
 
 pygame.init()
 
-TO_UPDATE = [f"_{attr}" for attr in [
+_TO_UPDATE = [f"_{attr}" for attr in [
     "pressed", "state", "is_hovered", "font", "alignment", "alignment_spacing", "hide_text", "hide_background",
     "hide_border", "width", "height", "auto_size", "min_width", "max_width", "min_height", "max_height",
     "border_thickness", "top_left_corner_radius", "top_right_corner_radius", "bottom_left_corner_radius",
     "bottom_right_corner_radius", "hours", "minutes", "is_negative", "show_hours",
-    "show_minutes", "show_seconds", "show_milliseconds", "smart_hours", "smart_minutes", "type_order",
+    "show_minutes", "show_seconds", "show_milliseconds", "smart_hours", "smart_minutes", "type_order", "time_progress",
 
     "active_hover_background_color", "active_hover_border_color", "active_hover_text_color",
     "active_pressed_background_color", "active_pressed_border_color", "active_pressed_text_color",
@@ -36,6 +38,9 @@ TO_UPDATE = [f"_{attr}" for attr in [
     "disabled_hover_background_color", "disabled_hover_border_color", "disabled_hover_text_color",
     "disabled_unpressed_background_color", "disabled_unpressed_border_color", "disabled_unpressed_text_color"
 ]]
+
+_TIME_ANIMATION_STYLES = ("none", "roll", "slide", "fade")
+_TIME_ANIMATION_DEFAULTS: dict[str, Any] = {"duration": .3, "easing": ease_in_out_sine, "style": "roll"}
 
 
 class Timekeeper(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatable):
@@ -47,6 +52,7 @@ class Timekeeper(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatabl
                  show_milliseconds: bool = sd["show_milliseconds"], show_seconds: bool = sd["show_seconds"],
                  show_minutes: bool = sd["show_minutes"], smart_minutes: bool = sd["smart_minutes"],
                  show_hours: bool = sd["show_hours"], smart_hours: bool = sd["smart_hours"],
+                 time_animation: dict[str, Any] = sd["time_animation"],
                  state: str | None = None,
                  active_unpressed_text_color: color = sd["active_unpressed_text_color"],
                  disabled_unpressed_text_color: color = sd["disabled_unpressed_text_color"],
@@ -104,6 +110,8 @@ class Timekeeper(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatabl
             smart_minutes: If minutes are shown whenever they're not zero even if show_minutes is False.
             show_hours: If hours are included in the time.
             smart_hours: If hours are shown whenever they're non-zero, even if show_hours is False.
+            time_animation (dict[str, Any]): Animation of the time changing. Keys: 'duration', 'easing' and 'style' (styles: 'none', 'roll', 'slide' and 'fade'). Milliseconds
+                never animate.
             state: Initial state, 'enabled' or 'disabled'. (Default: 'enabled')
             active_unpressed_text_color: RGBA text color while enabled, not pressed, not hovered.
             disabled_unpressed_text_color: RGBA text color while disabled, not hovered.
@@ -151,7 +159,7 @@ class Timekeeper(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatabl
             data: Arbitrary user data attached to the widget.
 
         Raises:
-            ValueError: If a *_cursor argument is given but is not a pygame.Cursor or int.
+            ValueError: If a *_cursor argument is given but is not a pygame.Cursor or int or if time_animation has unknown keys or invalid values.
         """
         super().__init__()
         self._screen = None
@@ -178,6 +186,18 @@ class Timekeeper(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatabl
         self._smart_minutes = smart_minutes
         self._show_hours = show_hours
         self._smart_hours = smart_hours
+        time_animation_options = {**_TIME_ANIMATION_DEFAULTS, **(time_animation or {})}
+        unknown = set(time_animation_options)-set(_TIME_ANIMATION_DEFAULTS)
+        if unknown: raise ValueError(f"got unknown time_animation keys {unknown}\nexpected: {_TIME_ANIMATION_DEFAULTS}")
+        if time_animation_options["duration"] <= 0:
+            raise ValueError(f"got {time_animation_options['duration']} for time_animation['duration']\nexpected a positive number of seconds")
+        if not callable(time_animation_options["easing"]):
+            raise ValueError(f"got {time_animation_options['easing']} for time_animation['easing']\nexpected a function that takes a float from 0 to 1")
+        if time_animation_options["style"] not in _TIME_ANIMATION_STYLES:
+            raise ValueError(f"got {time_animation_options['style']} for time_animation['style']\nexpected one of: {_TIME_ANIMATION_STYLES}")
+        self._time_animation_style = time_animation_options["style"]
+        self._time_animation_duration = time_animation_options["duration"]
+        self._time_animation_easing = time_animation_options["easing"]
         self._active_unpressed_text_color = misc._normalize_color(active_unpressed_text_color)
         self._disabled_unpressed_text_color = misc._normalize_color(disabled_unpressed_text_color)
         self._active_hover_text_color = misc._normalize_color(active_hover_text_color)
@@ -246,6 +266,8 @@ class Timekeeper(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatabl
         self._last_updated = None
         self._is_negative = False
         self._bindings = {}
+        self._time_progress = 1
+        self._previous_text = None
         self._dialog = None
         self._is_hovered = False
         self._last_visual_state = None
@@ -333,6 +355,30 @@ class Timekeeper(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatabl
     @smart_hours.setter
     def smart_hours(self, value):
         self._smart_hours = value
+
+    @property
+    def time_animation_style(self):
+        return self._time_animation_style
+
+    @time_animation_style.setter
+    def time_animation_style(self, value):
+        self._time_animation_style = value
+
+    @property
+    def time_animation_duration(self):
+        return self.time_animation_duration
+
+    @time_animation_duration.setter
+    def time_animation_duration(self, value):
+        self._time_animation_duration = value
+
+    @property
+    def time_animation_easing(self):
+        return self._time_animation_easing
+
+    @time_animation_easing.setter
+    def time_animation_easing(self, value):
+        self._time_animation_easing = value
 
     @property
     def active_unpressed_text_color(self):
@@ -747,6 +793,22 @@ class Timekeeper(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatabl
         self._hours = value
 
     @property
+    def time_progress(self):
+        return self._time_progress
+
+    @time_progress.setter
+    def time_progress(self, value):
+        self._time_progress = max(min(value, 1), 0)
+
+    @property
+    def previous_text(self):
+        return self._previous_text
+
+    @previous_text.setter
+    def previous_text(self, value):
+        self._previous_text = value
+
+    @property
     def dialog(self):
         return self._dialog
 
@@ -882,19 +944,21 @@ class Timekeeper(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatabl
         """
         return self.configure(**kwargs)
 
-    def get_display_text(self) -> str:
+    def get_display_text(self, include_milliseconds: bool = True) -> str:
         """
         Returns the currently formatted time according to type_order, show_* and smart_* settings.
+
+        Args:
+            include_milliseconds: If False, milliseconds are removed even if 'show_milliseconds' is True.
 
         Returns:
             str: The formatted display text.
         """
         values = {
-            "ms": self._milliseconds if self._show_milliseconds else None,
+            "ms": self._milliseconds if (self._show_milliseconds and include_milliseconds) else None,
             "s": self._seconds if self._show_seconds else None,
-            "m": self._minutes if (
-                    self._show_minutes or (self._smart_minutes and self._minutes!=0) or (self._smart_minutes and self._hours!=0)) else None,
-            "h": self._hours if (self._show_hours or (self._smart_hours and self._hours!=0)) else None,
+            "m": self._minutes if (self._show_minutes or (self._smart_minutes and self._minutes!=0) or (self._smart_minutes and self._hours!=0)) else None,
+            "h": self._hours if (self._show_hours or (self._smart_hours and self._hours!=0)) else None
         }
         parts = []
         pending_sep = None
@@ -1010,7 +1074,7 @@ class Timekeeper(Widget, Tooltipable, Screenable, Deletable, Clonable, Animatabl
     def _get_to_update_list(self) -> list[str]:
         """Internally used to get the list of variables to update with the least amount of useless cache
         calculations."""
-        to_update = TO_UPDATE.copy()
+        to_update = _TO_UPDATE.copy()
         if self.show_milliseconds: to_update.append("_milliseconds")
         if self.show_seconds: to_update.append("_seconds")
         return to_update
@@ -1167,39 +1231,17 @@ def _render_timekeeper_surface(timekeeper: Timekeeper, is_hovering: bool) -> Non
     old_clip = cached.get_clip()
     clip_rect = draw_rect.inflate(-4, -4)
     cached.set_clip(clip_rect)
-    y_pos = draw_rect.centery
-    drawn_stretched = False
-    if not timekeeper.hide_text:
-        ascent = timekeeper.font.get_ascent()
-        descent = abs(timekeeper.font.get_descent())
-        optical_centre_offset = ascent-(ascent-descent)//2
-        if timekeeper.alignment=="stretched" and len(display_text) > 1 and not timekeeper.auto_size:
-            total_char_width = sum(
-                timekeeper.font.render(char, True, text_color).get_width() for char in display_text
-            )
-            available_width = draw_rect.width-(timekeeper.alignment_spacing*2)
-            if available_width > total_char_width:
-                drawn_stretched = True
-                spacing = (available_width-total_char_width)/(len(display_text)-1)
-                current_x = draw_rect.left+timekeeper.alignment_spacing
-                for char in display_text:
-                    char_surf = timekeeper.font.render(char, True, text_color)
-                    surf_top = y_pos-optical_centre_offset
-                    surf_top = max(draw_rect.top, min(draw_rect.bottom-char_surf.get_height(), surf_top))
-                    cached.blit(char_surf, (current_x, surf_top))
-                    current_x += char_surf.get_width()+spacing
-        if not drawn_stretched:
-            text_surf = timekeeper.font.render(display_text, True, text_color)
-            text_rect = text_surf.get_rect()
-            surf_top = y_pos-optical_centre_offset
-            surf_top = max(draw_rect.top, min(draw_rect.bottom-text_surf.get_height(), surf_top))
-            if timekeeper.alignment=="left":
-                text_rect.topleft = (draw_rect.left+timekeeper.alignment_spacing, surf_top)
-            elif timekeeper.alignment=="right":
-                text_rect.topright = (draw_rect.right-timekeeper.alignment_spacing, surf_top)
-            else:
-                text_rect.midtop = (draw_rect.centerx, surf_top)
-            cached.blit(text_surf, text_rect)
+    if timekeeper.time_progress < 1 and timekeeper._previous_text is not None and not timekeeper.hide_text:
+        animated_text = timekeeper.get_display_text(False)
+        static_tail = len(display_text)-len(animated_text) if display_text.startswith(animated_text) else 0
+        _draw_text_transition(surface=cached, font=timekeeper.font, old_text=timekeeper._previous_text, new_text=display_text, progress=timekeeper._time_progress,
+                              style=timekeeper._time_animation_style, text_color=text_color, rect=draw_rect, alignment=timekeeper.alignment, spacing=timekeeper.alignment_spacing,
+                              static_tail=static_tail)
+    elif not timekeeper.hide_text:
+        text_alignment = "center" if timekeeper.alignment=="stretched" and timekeeper.auto_size else timekeeper.alignment
+        text_surf = _create_text_surface(text=display_text, font=timekeeper.font, text_color=text_color, alignment=text_alignment, alignment_spacing=timekeeper.alignment_spacing,
+                                         size=(draw_rect.width, draw_rect.height))
+        cached.blit(text_surf, draw_rect.topleft)
     cached.set_clip(old_clip)
     timekeeper.original_surface = cached
     timekeeper._last_visual_state = misc._get_vars(timekeeper, timekeeper._get_to_update_list())
@@ -1229,14 +1271,15 @@ def _update_size(timekeeper: Timekeeper) -> None:
 
 def _split_to_values(timekeeper: Timekeeper, total_seconds: float) -> None:
     """
-    Internally used to split a total number of seconds into hours/minutes/seconds/milliseconds and store them
-    on the timekeeper, updating its size and triggering the '<TICKING>' event if the display text changed.
+    Internally used to split a total number of seconds into hours/minutes/seconds/milliseconds and store them on the timekeeper, updating its size, triggering the '<TICKING>'
+    event and starting the time animation if the display text changed.
 
     Args:
         timekeeper (Timekeeper): The timekeeper to update.
         total_seconds (float): The total time in seconds, positive or negative.
     """
     old_display_text = timekeeper.get_display_text()
+    old_animated_text = timekeeper.get_display_text(False)
     base_seconds = math.floor(total_seconds)
     timekeeper.is_negative = base_seconds < 0
     abs_secs = abs(base_seconds)
@@ -1248,3 +1291,7 @@ def _split_to_values(timekeeper: Timekeeper, total_seconds: float) -> None:
     if timekeeper.get_display_text()!=old_display_text:
         timekeeper.needs_redraw = True
         timekeeper.trigger_event(TICKING)
+        if timekeeper._time_animation_style!="none" and old_display_text and timekeeper.get_display_text(False)!=old_animated_text:
+            timekeeper._previous_text = old_display_text
+            timekeeper.time_progress = 0
+            timekeeper.animate(time_progress=1, duration=timekeeper._time_animation_duration, easing=timekeeper._time_animation_easing)

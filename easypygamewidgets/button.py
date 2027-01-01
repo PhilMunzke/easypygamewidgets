@@ -16,6 +16,7 @@ from easypygamewidgets.assets.epw_types import color
 from easypygamewidgets.assets.events import *
 from easypygamewidgets.assets.theme import _style_dic as sd, _themed
 from easypygamewidgets.masterWidgets import Animatable, Clonable, Deletable, Screenable, Tooltipable, Widget
+from easypygamewidgets.text_renderer import _create_text_surface
 
 if TYPE_CHECKING:
     import easypygamewidgets
@@ -878,49 +879,10 @@ def _render_button_surface(button: Button, is_hovering: bool) -> None:
         )
 
     if not button.hide_text:
-        ascent = button.font.get_ascent()
-        descent = abs(button.font.get_descent())
-        optical_centre_offset = ascent-(ascent-descent)//2
-        font_line_h = button.font.get_height()
-        effective_line_h = int(max(font_line_h, button.line_spacing))
-        if button.alignment=="stretched" and len(button.text) > 1 and not button.auto_size:
-            total_char_width = sum(button.font.render(char, True, text_color).get_width() for char in button.text)
-            available_width = local_rect.width-button.alignment_spacing
-            if available_width > total_char_width:
-                spacing = (available_width-total_char_width)/(len(button.text)-1)
-                current_x = local_rect.left+button.alignment_spacing//2
-                char_y = local_rect.centery-optical_centre_offset+ascent
-                for char in button.text:
-                    char_surf = button.font.render(char, True, text_color)
-                    char_surf.set_alpha(text_color[3])
-                    surf_top = char_y-button.font.get_ascent()
-                    surf_top = max(local_rect.top, min(local_rect.bottom-char_surf.get_height(), surf_top))
-                    cached.blit(char_surf, (current_x, surf_top))
-                    current_x += char_surf.get_width()+spacing
-            else:
-                text_surf = button.font.render(button.text, True, text_color)
-                text_surf.set_alpha(text_color[3])
-                surf_top = local_rect.centery-optical_centre_offset
-                surf_top = max(local_rect.top, min(local_rect.bottom-text_surf.get_height(), surf_top))
-                cached.blit(text_surf, text_surf.get_rect(centerx=local_rect.centerx, top=surf_top))
-        else:
-            lines = button.text.split("\n")
-            total_text_height = (len(lines)-1)*effective_line_h+font_line_h
-            block_top = local_rect.centery-total_text_height//2
-            for i, line in enumerate(lines):
-                text_surf = button.font.render(line, True, text_color)
-                text_surf.set_alpha(text_color[3])
-                surf_top = block_top+i*effective_line_h
-                surf_top = max(local_rect.top, min(local_rect.bottom-text_surf.get_height(), surf_top))
-                if button.alignment=="left":
-                    cached.blit(text_surf, (local_rect.left+button.alignment_spacing//2, surf_top))
-                elif button.alignment=="right":
-                    cached.blit(
-                        text_surf,
-                        (local_rect.right-button.alignment_spacing//2-text_surf.get_width(), surf_top)
-                    )
-                else:
-                    cached.blit(text_surf, text_surf.get_rect(centerx=local_rect.centerx, top=surf_top))
+        text_alignment = "center" if button.alignment=="stretched" and (button.auto_size or "\n" in button.text) else button.alignment
+        text_surf = _create_text_surface(button.text, button.font, text_color, alignment=text_alignment, alignment_spacing=button.alignment_spacing//2,
+                                         size=(local_rect.width, local_rect.height))
+        cached.blit(text_surf, (0, 0))
     button.original_surface = cached
     button.cached_surface = cached
     button._last_visual_state = misc._get_vars(button, _TO_UPDATE)

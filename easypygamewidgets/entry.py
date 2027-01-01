@@ -17,6 +17,7 @@ from easypygamewidgets.assets.epw_types import color
 from easypygamewidgets.assets.events import *
 from easypygamewidgets.assets.theme import _style_dic as sd, _themed
 from easypygamewidgets.masterWidgets import Animatable, Clonable, Deletable, Screenable, Tooltipable, Widget
+from easypygamewidgets.text_renderer import _create_text_surface
 from .easing import ease_in_out_sine
 
 if TYPE_CHECKING:
@@ -1533,11 +1534,6 @@ def _render_entry_surface(entry: Entry, is_hovering: bool) -> None:
         )
     clip_rect = local_rect.inflate(-4, -4)
     cached.set_clip(clip_rect)
-    ascent = entry.font.get_ascent()
-    descent = abs(entry.font.get_descent())
-    optical_centre_offset = ascent-(ascent-descent)//2
-    surf_top = local_rect.centery-optical_centre_offset
-    surf_top = max(local_rect.top, min(local_rect.bottom-entry.font.get_height(), surf_top))
     display_text = entry.get_display_text()
     drawn_stretched = False
     if not entry.hide_text and entry.alignment=="stretched" and len(display_text) > 1 and not entry.auto_size:
@@ -1545,16 +1541,12 @@ def _render_entry_surface(entry: Entry, is_hovering: bool) -> None:
         available_width = local_rect.width-(entry.alignment_spacing*2)
         if available_width > total_char_width:
             drawn_stretched = True
-            spacing = (available_width-total_char_width)/(len(display_text)-1)
-            current_x = local_rect.left+entry.alignment_spacing
-            for char in display_text:
-                char_surf = entry.font.render(char, True, text_color)
-                char_surf.set_alpha(text_color[3])
-                cached.blit(char_surf, (current_x, surf_top))
-                current_x += char_surf.get_width()+spacing
+            stretched_surf = _create_text_surface(display_text, entry.font, text_color, alignment="stretched", alignment_spacing=entry.alignment_spacing,
+                                                  size=(local_rect.width, local_rect.height))
+            cached.blit(stretched_surf, (0, 0))
     if not drawn_stretched:
-        text_surf = entry.font.render(display_text, True, text_color)
-        text_surf.set_alpha(text_color[3])
+        text_surf = _create_text_surface(display_text, entry.font, text_color, alignment="left")
+        surf_top = max(local_rect.top, min(local_rect.bottom-text_surf.get_height(), local_rect.centery-text_surf.get_height()//2))
         text_rect = text_surf.get_rect()
         visible_left = local_rect.left+entry.alignment_spacing
         visible_right = local_rect.right-entry.alignment_spacing

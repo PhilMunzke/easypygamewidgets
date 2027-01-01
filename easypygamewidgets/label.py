@@ -16,6 +16,7 @@ from easypygamewidgets.assets.epw_types import color
 from easypygamewidgets.assets.events import *
 from easypygamewidgets.assets.theme import _style_dic as sd, _themed
 from easypygamewidgets.masterWidgets import Animatable, Clonable, Deletable, Screenable, Tooltipable, Widget
+from easypygamewidgets.text_renderer import _create_text_surface
 
 if TYPE_CHECKING:
     import easypygamewidgets
@@ -1340,75 +1341,13 @@ def _render_label_surface(label: Label, is_hovering: bool) -> None:
         shape_surf.set_alpha(brd_color[3])
         label.original_surface.blit(shape_surf, (0, 0))
 
-    def _render_text_line(txt: str, color: tuple[int, int, int, int], rect_ref: pygame.Rect,
-                          offset: tuple[int, int] = (0, 0)) -> pygame.Rect | None:
-        text_lines = str(txt).split("\n")
-        if not text_lines: return None
-        total_height = sum(label.font.render(line, True, color).get_height() for line in text_lines)
-        ascent = label.font.get_ascent()
-        descent = abs(label.font.get_descent())
-        optical_centre_offset = ascent-(ascent-descent)//2
-        first_line_h = label.font.render(text_lines[0], True, color).get_height()
-        current_y = rect_ref.centery-total_height//2+offset[1]+(first_line_h//2-optical_centre_offset)
-        union_rect = pygame.Rect(rect_ref.x, rect_ref.y, 0, 0)
-        for line in text_lines:
-            line_surf = label.font.render(line, True, color)
-            line_h = line_surf.get_height()
-            cx, cy = rect_ref.centerx+offset[0], current_y+line_h//2
-            if label.alignment=="stretched" and len(line) > 1:
-                total_char_width = sum(label.font.render(char, True, color).get_width() for char in line)
-                available_width = rect_ref.width-(label.alignment_spacing*2)
-                if available_width > total_char_width:
-                    spacing = (available_width-total_char_width)/(len(line)-1)
-                    curr_x = rect_ref.left+label.alignment_spacing+offset[0]
-                    line_rect = pygame.Rect(rect_ref.left+label.alignment_spacing+offset[0], cy, 0, 0)
-                    for char in line:
-                        char_s = label.font.render(char, True, color)
-                        char_s.set_alpha(color[3])
-                        char_r = char_s.get_rect(midleft=(curr_x, cy))
-                        label.original_surface.blit(char_s, char_r)
-                        curr_x += char_s.get_width()+spacing
-                        line_rect.union_ip(char_r)
-                    union_rect.union_ip(line_rect)
-                    current_y += line_h
-                    continue
-            txt_rect = line_surf.get_rect()
-            if label.alignment=="left":
-                txt_rect.midleft = (rect_ref.left+label.alignment_spacing+offset[0], cy)
-            elif label.alignment=="right":
-                txt_rect.midright = (rect_ref.right-label.alignment_spacing+offset[0], cy)
-            else:
-                txt_rect.center = (cx, cy)
-            line_surf.set_alpha(color[3])
-            label.original_surface.blit(line_surf, txt_rect)
-            union_rect.union_ip(txt_rect)
-            current_y += line_h
-        return union_rect
-
     surface_rect = label.original_surface.get_rect()
-    if not label.hide_shadow:
-        _render_text_line(label.text, shadow_color, surface_rect, offset=(2, 2))
-    if not label.hide_text:
-        final_text_rect = _render_text_line(label.text, text_color, surface_rect)
-    else:
-        final_text_rect = None
-    if final_text_rect:
-        if not label.hide_underline and label.underline:
-            shape_surf = pygame.Surface(final_text_rect.size, pygame.SRCALPHA)
-            shape_surf_rect = shape_surf.get_rect()
-            start_pos = (shape_surf_rect.left, shape_surf_rect.bottom-2)
-            end_pos = (shape_surf_rect.right, shape_surf_rect.bottom-2)
-            shape_surf.set_alpha(underline_color[3])
-            pygame.draw.line(shape_surf, underline_color, start_pos, end_pos, 2)
-            label.original_surface.blit(shape_surf, final_text_rect)
-        if not label.hide_strikethrough and label.strikethrough:
-            shape_surf = pygame.Surface(final_text_rect.size, pygame.SRCALPHA)
-            shape_surf_rect = shape_surf.get_rect()
-            start_pos = (shape_surf_rect.left, shape_surf_rect.centery)
-            end_pos = (shape_surf_rect.right, shape_surf_rect.centery)
-            shape_surf.set_alpha(strikethrough_color[3])
-            pygame.draw.line(shape_surf, strikethrough_color, start_pos, end_pos, 2)
-            label.original_surface.blit(shape_surf, final_text_rect)
+    text_surf = _create_text_surface(label.text, label.font, text_color if not label.hide_text else (0, 0, 0, 0), alignment=label.alignment,
+                                     alignment_spacing=label.alignment_spacing, line_spacing=label.line_spacing, size=(label._width, label._height),
+                                     shadow_color=None if label.hide_shadow else shadow_color, shadow_offset=(2, 2),
+                                     underline_color=underline_color if label.underline and not label.hide_underline and not label.hide_text else None,
+                                     strikethrough_color=strikethrough_color if label.strikethrough and not label.hide_strikethrough and not label.hide_text else None)
+    label.original_surface.blit(text_surf, surface_rect)
     label._last_visual_state = misc._get_vars(label, _TO_UPDATE)
     label.needs_redraw = False
     label.needs_transform = True

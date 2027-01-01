@@ -16,6 +16,7 @@ from easypygamewidgets.assets.epw_types import color
 from easypygamewidgets.assets.events import *
 from easypygamewidgets.assets.theme import _style_dic as sd, _themed
 from easypygamewidgets.masterWidgets import Animatable, Clonable, Deletable, Screenable, Tooltipable, Widget
+from easypygamewidgets.text_renderer import _create_text_surface
 from .easing import ease_out_sine
 
 if TYPE_CHECKING:
@@ -1468,33 +1469,14 @@ def _render_slider_surface(slider: Slider, is_hovering: bool) -> None:
                 display_rect.center = (dot_x, track_rect.centery+25+slider.dot_radius)
             cached.blit(display_surf, display_rect)
     if not slider.hide_text:
-        text_surf.set_alpha(text_color[3])
-        text_rect = text_surf.get_rect()
         if slider.move_text_with_dot_radius:
             text_y_center = track_rect.centery-25-slider.dot_radius-slider.extra_dot_radius
         else:
             text_y_center = track_rect.centery-25-slider.dot_radius
-        if slider.alignment=="stretched" and len(slider.text) > 1 and not slider.auto_size:
-            total_char_width = sum(slider.font.render(char, True, text_color).get_width() for char in slider.text)
-            available_width = local_rect.width-(slider.alignment_spacing*2)
-            if available_width > total_char_width:
-                spacing = (available_width-total_char_width)/(len(slider.text)-1)
-                current_x = local_rect.left+slider.alignment_spacing
-                for char in slider.text:
-                    char_surf = slider.font.render(char, True, text_color)
-                    char_surf.set_alpha(text_color[3])
-                    cached.blit(char_surf, char_surf.get_rect(midleft=(current_x, text_y_center)))
-                    current_x += char_surf.get_width()+spacing
-            else:
-                cached.blit(text_surf, text_surf.get_rect(center=(local_rect.centerx, text_y_center)))
-        else:
-            if slider.alignment=="left":
-                text_rect.midleft = (local_rect.left+slider.alignment_spacing, text_y_center)
-            elif slider.alignment=="right":
-                text_rect.midright = (local_rect.right-slider.alignment_spacing, text_y_center)
-            else:
-                text_rect.center = (local_rect.centerx, text_y_center)
-            cached.blit(text_surf, text_rect)
+        text_alignment = "center" if slider.alignment=="stretched" and (slider.auto_size or "\n" in slider.text) else slider.alignment
+        text_block_surf = _create_text_surface(slider.text, slider.font, text_color, alignment=text_alignment, alignment_spacing=slider.alignment_spacing,
+                                               size=(local_rect.width, text_surf.get_height()))
+        cached.blit(text_block_surf, (0, text_y_center-text_surf.get_height()//2))
     slider.original_surface = cached
     slider.cached_surface = cached
     slider._last_visual_state = misc._get_vars(slider, _TO_UPDATE)

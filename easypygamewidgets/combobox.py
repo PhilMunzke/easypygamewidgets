@@ -18,6 +18,7 @@ from easypygamewidgets.assets.events import *
 from easypygamewidgets.assets.theme import _style_dic as sd, _themed
 from easypygamewidgets.masterWidgets import Animatable, Clonable, Deletable, Screenable, Tooltipable, Widget
 from easypygamewidgets.misc import _normalize_color as nc
+from easypygamewidgets.text_renderer import _create_text_surface
 from .easing import ease_in_out_sine
 
 if TYPE_CHECKING:
@@ -2031,11 +2032,6 @@ def _render_combobox_surface(combobox: Combobox, is_hovering: bool) -> None:
         )
     clip_rect = local_rect.inflate(-4, -4)
     cached.set_clip(clip_rect)
-    ascent = combobox.font.get_ascent()
-    descent = abs(combobox.font.get_descent())
-    optical_centre_offset = ascent-(ascent-descent)//2
-    surf_top = local_rect.centery-optical_centre_offset
-    surf_top = max(local_rect.top, min(local_rect.bottom-combobox.font.get_height(), surf_top))
     display_text = combobox.get_display_text()
     drawn_stretched = False
     if not combobox.hide_text and combobox.alignment=="stretched" and len(display_text) > 1 and not combobox.auto_size:
@@ -2043,16 +2039,12 @@ def _render_combobox_surface(combobox: Combobox, is_hovering: bool) -> None:
         available_width = local_rect.width-(combobox.alignment_spacing*2)
         if available_width > total_char_width:
             drawn_stretched = True
-            spacing = (available_width-total_char_width)/(len(display_text)-1)
-            current_x = local_rect.left+combobox.alignment_spacing
-            for char in display_text:
-                char_surf = combobox.font.render(char, True, text_color)
-                char_surf.set_alpha(text_color[3])
-                cached.blit(char_surf, (current_x, surf_top))
-                current_x += char_surf.get_width()+spacing
+            stretched_surf = _create_text_surface(display_text, combobox.font, text_color, alignment="stretched", alignment_spacing=combobox.alignment_spacing,
+                                                  size=(local_rect.width, local_rect.height))
+            cached.blit(stretched_surf, (0, 0))
     if not drawn_stretched:
-        text_surf = combobox.font.render(display_text, True, text_color)
-        text_surf.set_alpha(text_color[3])
+        text_surf = _create_text_surface(display_text, combobox.font, text_color, alignment="left")
+        surf_top = max(local_rect.top, min(local_rect.bottom-text_surf.get_height(), local_rect.centery-text_surf.get_height()//2))
         text_rect = text_surf.get_rect()
         visible_left = local_rect.left+combobox.alignment_spacing
         visible_right = local_rect.right-combobox.alignment_spacing
@@ -2144,27 +2136,9 @@ def _render_combobox_surface(combobox: Combobox, is_hovering: bool) -> None:
                     dropdown.blit(item_bg_surf, item)
                 if combobox.hide_dropdown_text: continue
                 item_text = options[idx]
-                item_drawn_stretched = False
-                if combobox.dropdown_alignment=="stretched" and len(item_text) > 1:
-                    total_char_width = sum(combobox.font.size(char)[0] for char in item_text)
-                    available_width = item.width-(combobox.dropdown_alignment_spacing*2)
-                    if available_width > total_char_width:
-                        item_drawn_stretched = True
-                        char_spacing = (available_width-total_char_width)/(len(item_text)-1)
-                        current_x = item.left+combobox.dropdown_alignment_spacing
-                        for char in item_text:
-                            char_surf = combobox.font.render(char, True, item_text_color)
-                            char_surf.set_alpha(item_text_color[3])
-                            dropdown.blit(char_surf, (current_x, item.centery-char_surf.get_height()//2))
-                            current_x += char_surf.get_width()+char_spacing
-                if not item_drawn_stretched:
-                    item_surf = combobox.font.render(item_text, True, item_text_color)
-                    item_surf.set_alpha(item_text_color[3])
-                    if combobox.dropdown_alignment=="right":
-                        item_x = item.right-combobox.dropdown_alignment_spacing-item_surf.get_width()
-                    elif combobox.dropdown_alignment=="center": item_x = item.centerx-item_surf.get_width()//2
-                    else: item_x = item.left+combobox.dropdown_alignment_spacing
-                    dropdown.blit(item_surf, (item_x, item.centery-item_surf.get_height()//2))
+                item_surf = _create_text_surface(item_text, combobox.font, item_text_color, alignment=combobox.dropdown_alignment,
+                                                 alignment_spacing=combobox.dropdown_alignment_spacing, size=(item.width, item.height))
+                dropdown.blit(item_surf, item.topleft)
             dd_local = dropdown.get_rect()
             mask = pygame.Surface(dd_rect.size, pygame.SRCALPHA)
             pygame.draw.rect(
@@ -2196,22 +2170,21 @@ def _render_combobox_surface(combobox: Combobox, is_hovering: bool) -> None:
                     border_bottom_right_radius=combobox.bottom_right_corner_radius
                 )
             alpha = int(combobox.dropdown_alpha)
-            if alpha <= 0: return None
-            if alpha >= 255: return dropdown
-            t = alpha/255
-            width, height = dropdown.get_size()
-            if combobox._dropdown_animation_style=="slide":
-                animated = pygame.Surface((width, height), pygame.SRCALPHA)
-                visible_h = max(1, int(height*t))
-                y = height-visible_h if combobox._dropdown_above else 0
-                animated.blit(dropdown, (0, y), pygame.Rect(0, y, width, visible_h))
-            else: animated = dropdown.copy()
-            animated.set_alpha(alpha)
-            combined = pygame.Surface((base_width+pad_x*2, base_height+pad_y*2), pygame.SRCALPHA)
-            combined.blit(animated, dd_rect)
-            combined.blit(cached, (pad_x, pad_y))
-            cached = combined
-            combobox._list_local = list_rect
+            if alpha > 0:
+                width, height = dropdown.get_size()
+                if alpha < 255 and combobox._dropdown_animation_style=="slide":
+                    t = alpha/255
+                    animated = pygame.Surface((width, height), pygame.SRCALPHA)
+                    visible_h = max(1, int(height*t))
+                    y = height-visible_h if combobox._dropdown_above else 0
+                    animated.blit(dropdown, (0, y), pygame.Rect(0, y, width, visible_h))
+                else: animated = dropdown.copy()
+                animated.set_alpha(alpha)
+                combined = pygame.Surface((base_width+pad_x*2, base_height+pad_y*2), pygame.SRCALPHA)
+                combined.blit(animated, dd_rect)
+                combined.blit(cached, (pad_x, pad_y))
+                cached = combined
+                combobox._list_local = list_rect
     combobox.original_surface = cached
     combobox._last_visual_state = misc._get_vars(combobox, TO_UPDATE)
     combobox._needs_redraw = False

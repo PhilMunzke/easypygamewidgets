@@ -6,7 +6,7 @@ from setuptools import find_namespace_packages, setup
 
 setup(
     name="easypygamewidgets",
-    version="26.57",
+    version="26.58",
     author="Phil Munzke",
     author_email="phil.munzke@icloud.com",
     description="Create GUIs for pygame.",
@@ -16,8 +16,9 @@ setup(
     license="MIT",
     license_files=[
         "LICENSE",
-        "easypygamewidgets/assets/fonts/roboto-mono/OFL.txt",
-        "easypygamewidgets/assets/fonts/emoji/OFL.txt"
+        "easypygamewidgets/assets/fonts/RobotoMono-Regular/OFL.txt",
+        "easypygamewidgets/assets/fonts/NotoEmoji-Regular/OFL.txt"
+        "easypygamewidgets/assets/fonts/DSEG7Classic-Regular/OFL.txt"
     ],
     keywords=["pygame", "gui", "widget", "widgets", "library", "pygame library", "pygame widget", "pygame widgets"],
     platforms=["any"],

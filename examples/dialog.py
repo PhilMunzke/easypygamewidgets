@@ -14,11 +14,8 @@ epw.link_pygame_window(window)
 yes_button = epw.Button(text='Yes')
 no_button = epw.Button(text='No')
 entry = epw.Entry()
-dialog = epw.Dialog(
-    title="Info", description="This is the description", widgets=[yes_button, no_button, entry],
-    widget_alignment="center", title_alignment="stretched", anchor_x="center", anchor_y="center",
-    darken_background_with_alpha=0
-)
+dialog = epw.Dialog(title="Info", description="This is the description", widgets=[yes_button, no_button, entry], widget_alignment="center", title_alignment="center",
+                    anchor_x="center", anchor_y="center", darken_background_with_alpha=0)
 dialog.place(50, 50, mode="%")
 
 

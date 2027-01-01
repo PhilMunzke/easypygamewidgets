@@ -14,7 +14,7 @@ from typing import Callable, ParamSpec, TypeVar, cast
 
 from .. import misc
 from ..easing import ease_in_out_sine, ease_out_sine
-from ..font import default_font, emoji_font, tooltip_font
+from ..font import default_font, tooltip_font, timekeeper_font
 from ..misc import _normalize_color as nc
 
 _parameters = ParamSpec("_parameters")
@@ -191,7 +191,8 @@ _widget_style_dic: dict[str, dict] = {
         "active_hover_background_color": (50, 50, 50, 255),
         "active_pressed_background_color": (50, 50, 50, 255),
         "active_hover_border_color": (100, 100, 100, 255),
-        "active_pressed_border_color": (100, 100, 100, 255)
+        "active_pressed_border_color": (100, 100, 100, 255),
+        "font": timekeeper_font
     }
 }
 
@@ -215,8 +216,8 @@ _style_dic = {
 
     # font
     "font": default_font,
-    "emoji_font": emoji_font,
-    "tooltip_font": tooltip_font,
+    "title_font": default_font,
+    "description_font": default_font,
 
     # geometry
     "alignment_spacing": 40,
@@ -319,6 +320,7 @@ _style_dic = {
     "show_hours": False,
     "smart_hours": True,
     "type_order": ("h", ":", "m", ":", "s", ".", "ms"),
+    "time_animation": {"duration": .3, "easing": ease_in_out_sine, "style": "roll"},
 
     # color
     "active_unpressed_text_color": (255, 255, 255, 255),
